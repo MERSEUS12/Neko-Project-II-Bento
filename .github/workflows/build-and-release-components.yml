@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      component:
+        description: "Componente a compilar y publicar"
+        required: true
+        type: choice
+        options: [all, frontend, emulator, overlay]
+        default: emulator
 
 permissions:
   contents: write
@@ -14,6 +21,7 @@ concurrency:
 
 jobs:
   frontend:
+    if: github.event_name == 'workflow_dispatch' && (inputs.component == 'all' || inputs.component == 'frontend')
     name: Build 1-FRONTEND (Electron, Windows x64)
     runs-on: windows-2022
     steps:
@@ -74,6 +82,7 @@ jobs:
           make_latest: false
 
   emulator:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.component == 'all' || inputs.component == 'emulator'))
     name: Build 3-EMULATOR (NP2kai, Windows x64)
     runs-on: windows-2022
     timeout-minutes: 90
@@ -148,6 +157,7 @@ jobs:
           make_latest: false
 
   overlay:
+    if: github.event_name == 'workflow_dispatch' && (inputs.component == 'all' || inputs.component == 'overlay')
     name: Build 4-OVERLAY (GamingOverlayHost, Windows x64)
     runs-on: windows-2022
     steps:
