@@ -121,7 +121,7 @@ jobs:
           $ntddk = $null
           foreach ($root in ($candidateRoots | Select-Object -Unique)) {
             if (-not (Test-Path (Join-Path $root "Include"))) { continue }
-            $headers = @(Get-ChildItem (Join-Path $root "Include") -Path "*/km/ntddk.h" -ErrorAction SilentlyContinue)
+            $headers = @(Get-ChildItem -Path (Join-Path $root "Include/*/km/ntddk.h") -ErrorAction SilentlyContinue)
             if ($headers.Count -gt 0) {
               $ntddk = $headers | Sort-Object { try { [version]$_.Directory.Parent.Name } catch { [version]"0.0" } } -Descending | Select-Object -First 1
               $wdkContentRoot = $root
@@ -147,7 +147,7 @@ jobs:
             $wdkContentRoot = $cursor.FullName
           }
 
-          $validatedHeaders = @(Get-ChildItem (Join-Path $wdkContentRoot "Include") -Path "*/km/ntddk.h" -ErrorAction SilentlyContinue)
+          $validatedHeaders = @(Get-ChildItem -Path (Join-Path $wdkContentRoot "Include/*/km/ntddk.h") -ErrorAction SilentlyContinue)
           if ($validatedHeaders.Count -eq 0) { throw "WDKContentRoot has no Include/<version>/km/ntddk.h: $wdkContentRoot" }
           "WDKContentRoot=$wdkContentRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host "WDKContentRoot=$wdkContentRoot"
