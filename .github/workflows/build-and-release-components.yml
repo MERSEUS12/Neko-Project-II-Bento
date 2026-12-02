@@ -110,7 +110,9 @@ jobs:
           nuget install Microsoft.Windows.WDK.x64 -Version 10.0.26100.6584 -OutputDirectory packages -NonInteractive
           $ntddk = Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE "packages") -Filter ntddk.h -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $ntddk) { throw "WDK NuGet package was restored but ntddk.h was not found." }
-          $wdkContentRoot = Split-Path (Split-Path (Split-Path $ntddk.FullName -Parent) -Parent) -Parent
+          $wdkContentRoot = Split-Path (Split-Path (Split-Path (Split-Path $ntddk.FullName -Parent) -Parent) -Parent) -Parent
+          $expectedHeader = Join-Path $wdkContentRoot "Include"
+          if (-not (Test-Path $expectedHeader)) { throw "Invalid WDKContentRoot: $wdkContentRoot" }
           "WDKContentRoot=$wdkContentRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host "WDKContentRoot=$wdkContentRoot"
           Write-Host "WDK header: $($ntddk.FullName)"
