@@ -1,0 +1,46 @@
+# 2-auditor
+
+Gestor y Auditor de Instalación independiente de Neko Project II.
+
+## Distribución e instalación
+
+La distribución final consta de tres descargas independientes: **Auditor**, **Frontend** y **Emulador**. El Auditor se ejecuta primero y permite seleccionar la carpeta raíz donde se encuentran o se instalarán los componentes.
+
+**El PC de destino no necesita tener Python instalado.** El usuario final ejecutará `Auditor.exe`, generado en Windows x64 con PyInstaller e incluyendo el runtime de Python y las dependencias necesarias. Python 3.11 y PyInstaller se utilizan únicamente en el entorno de desarrollo/compilación.
+
+> El ejecutable todavía no se considera una publicación estable hasta que la compilación de GitHub Actions y la prueba en Windows se completen correctamente. La versión de código fuente se puede ejecutar desde un entorno de desarrollo con Python.
+
+## Primera versión: diagnóstico de solo lectura
+
+- `auditor.py`: abre un selector de carpetas y analiza la instalación elegida.
+- `ARQUITECTURA.md`: decisiones, evidencias inspeccionadas, modelo de manifiesto y fases de desarrollo.
+- `build_windows.ps1`: genera `dist/Auditor.exe` en un equipo Windows de desarrollo.
+- `requirements-build.txt`: fija la versión de PyInstaller usada para compilar.
+- `.github/workflows/build-auditor-windows.yml`: compila automáticamente para Windows x64 y publica `Auditor.exe` como artefacto de GitHub Actions.
+
+Para ejecutar el código fuente desde un entorno de desarrollo con Python 3.11 y Tkinter:
+
+```powershell
+py -3.11 auditor.py
+```
+
+Para compilar el ejecutable autónomo en Windows, desde PowerShell:
+
+```powershell
+.\build_windows.ps1
+```
+
+El resultado se genera en `dist/Auditor.exe`. El ejecutable actual conserva una consola para mostrar el informe y los errores; se prioriza que el diagnóstico sea visible mientras validamos el comportamiento real del empaquetado. Una interfaz de resultados completamente gráfica se abordará después, sin ocultar errores durante esta fase.
+
+Esta primera versión es estrictamente de solo lectura. No crea manifiestos, no mueve ni repara archivos, no cambia rutas, no modifica el frontend o el emulador y no inicia el juego. Las rutas ambiguas o ausentes se informan; no se elige un ejecutable al azar.
+
+## Próximas fases
+
+1. Ejecutar la compilación y validar `Auditor.exe` en Windows x64 sin Python instalado.
+2. Completar las pruebas automatizadas y validar la detección en instalaciones reales.
+3. Generar manifiesto versionado con rutas relativas y respaldo.
+4. Organizar carpetas mediante vista previa, confirmación y rollback.
+5. Adaptar el frontend para consumir el manifiesto sin alterar el flujo de lanzamiento.
+6. Añadir actualización independiente para las tres descargas.
+
+Consulta [ARQUITECTURA.md](ARQUITECTURA.md) para conocer las reglas de seguridad y los detalles técnicos.

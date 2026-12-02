@@ -1,0 +1,8 @@
+{
+  "carpeta_juegos": "juegos",
+  "vigilar_descargas": true,
+  "puerto": 8098,
+  "caratulas_automaticas": true,
+  "emulador": "NP21kai_windows.exe",
+  "contenedor": "GamingOverlayHost.exe"
+}

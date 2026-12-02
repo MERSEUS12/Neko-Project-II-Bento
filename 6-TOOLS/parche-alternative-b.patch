@@ -1,0 +1,206 @@
+diff --git a/windows/dialog/d_disk.cpp b/windows/dialog/d_disk.cpp
+index 435002af..e57597a3 100644
+--- a/windows/dialog/d_disk.cpp
++++ b/windows/dialog/d_disk.cpp
+@@ -20,7 +20,7 @@
+ #include "fdd/newdisk.h"
+ #include "fdd/sxsi.h"
+ #include "np2class.h"
+-#if defined(_WINDOWS)
++#if defined(_WINDOWS) || defined(_WIN32)
+ #include	<process.h>
+ #endif
+ #ifdef SUPPORT_NVL_IMAGES
+diff --git a/windows/np2embed.h b/windows/np2embed.h
+new file mode 100644
+index 00000000..abe231bf
+--- /dev/null
++++ b/windows/np2embed.h
+@@ -0,0 +1,31 @@
++/*
++ * Embedded (GamingOverlayHost) window helpers.
++ *
++ * The host embeds NP2kai as a WS_CHILD window of its viewport. Fullscreen mode
++ * adds WS_POPUP to that child, and GetParent() returns the *owner* for a window
++ * with WS_POPUP (NULL here), not the real parent. All embedded checks therefore
++ * have to use GetAncestor(GA_PARENT), which reports the parent regardless of the
++ * POPUP bit.
++ */
++#ifndef NP2_EMBED_H
++#define NP2_EMBED_H
++
++#include <windows.h>
++
++static HWND np2embed_parent(HWND hWnd) {
++	HWND parent;
++	if (hWnd == NULL) {
++		return NULL;
++	}
++	parent = GetAncestor(hWnd, GA_PARENT);
++	if ((parent == NULL) || (parent == GetDesktopWindow())) {
++		return NULL;
++	}
++	return parent;
++}
++
++static BOOL np2embed_isembedded(HWND hWnd) {
++	return (np2embed_parent(hWnd) != NULL) ? TRUE : FALSE;
++}
++
++#endif /* NP2_EMBED_H */
+diff --git a/windows/scrnmng.cpp b/windows/scrnmng.cpp
+index be955646..f1c0e0f1 100644
+--- a/windows/scrnmng.cpp
++++ b/windows/scrnmng.cpp
+@@ -24,6 +24,7 @@
+ #include "scrndraw.h"
+ #include "palettes.h"
+ #include "ini.h"
++#include "np2embed.h"
+ 
+ #if defined(SUPPORT_DCLOCK)
+ #include "subwnd\dclock.h"
+@@ -183,7 +184,7 @@ void scrnmng_setwindowsize(HWND hWnd, int width, int height)
+ {
+ 	// Embedded mode: NP2kai owns the emulated image size. Keep the child
+ 	// window at its native content size; the host only positions it in the viewport.
+-	HWND parent = GetParent(hWnd);
++	HWND parent = np2embed_parent(hWnd);
+ 	if (parent) {
+ 		RECT rw = {};
+ 		RECT rc = {};
+@@ -281,6 +282,17 @@ BRESULT scrnmng_create(UINT8 scrnmode) {
+ 
+ #ifdef SUPPORT_SCRN_DIRECT3D
+ 	scrnmng_current_drawtype = np2oscfg.drawtype;
++	if(np2embed_isembedded(g_hWndMain) && scrnmng_current_drawtype != DRAWTYPE_DIRECT3D && !d3davailable){
++		// Embedded in the host viewport the image has to be scaled into the child
++		// window and fullscreen must not change the display mode, so the D3D9
++		// presenter is required there even when the ini asks for DirectDraw.
++		if(scrnmngD3D_check() == SUCCESS){
++			d3davailable = 1;
++		}
++	}
++	if(d3davailable && np2embed_isembedded(g_hWndMain)){
++		scrnmng_current_drawtype = DRAWTYPE_DIRECT3D;
++	}
+ 	if(scrnmng_current_drawtype==DRAWTYPE_DIRECT3D && !d3davailable){
+ 		if(scrnmngD3D_check() != SUCCESS){
+ 			np2oscfg.drawtype = scrnmng_current_drawtype = DRAWTYPE_DIRECTDRAW_HW;
+diff --git a/windows/scrnmng_d3d.cpp b/windows/scrnmng_d3d.cpp
+index 91d2f0c9..729c84b2 100644
+--- a/windows/scrnmng_d3d.cpp
++++ b/windows/scrnmng_d3d.cpp
+@@ -29,6 +29,7 @@
+ #include "pccore.h"
+ #include "scrndraw.h"
+ #include "palettes.h"
++#include "np2embed.h"
+ 
+ #if defined(SUPPORT_DCLOCK)
+ #include "subwnd\dclock.h"
+@@ -114,7 +115,7 @@ static	SCRNSURF	scrnsurf = { 0 };
+ // An embedded NP2kai window is always presented through the host's child viewport.
+ // Treat it as borderless/windowed even when the standalone D3D option is exclusive.
+ static BOOL scrnmngD3D_isexclusive(void) {
+-	return np2oscfg.d3d_exclusive && (GetParent(g_hWndMain) == NULL);
++	return np2oscfg.d3d_exclusive && (np2embed_parent(g_hWndMain) == NULL);
+ }
+ 
+ #ifdef SUPPORT_WAB
+@@ -162,7 +163,7 @@ static void getscreensize(int *screenwidth, int *screenheight, UINT scrnmode){
+ 		scrnwidth = width;
+ 		scrnheight = height;
+ 		fscrnmod = FSCRNCFG_fscrnmod & FSCRNMOD_ASPECTMASK;
+-		if (GetParent(g_hWndMain)) fscrnmod = FSCRNMOD_ASPECTFIX;
++		if (np2embed_isembedded(g_hWndMain)) fscrnmod = FSCRNMOD_ASPECTFIX;
+ 		switch(fscrnmod) {
+ 			default:
+ 			case FSCRNMOD_NORESIZE:
+@@ -276,7 +277,7 @@ static void renewalclientsize(BOOL winloc) {
+ 			extend = min(scrnstat.extend, d3d.extend);
+ 		}
+ 		fscrnmod = FSCRNCFG_fscrnmod & FSCRNMOD_ASPECTMASK;
+-		if (GetParent(g_hWndMain)) fscrnmod = FSCRNMOD_ASPECTFIX;
++		if (np2embed_isembedded(g_hWndMain)) fscrnmod = FSCRNMOD_ASPECTFIX;
+ 		d3d.scrn.left = (d3d.width - scrnwidth) / 2;
+ 		d3d.scrn.top = (d3d.height - scrnheight) / 2;
+ 		d3d.scrn.right = d3d.scrn.left + scrnwidth;
+@@ -829,7 +830,7 @@ BRESULT scrnmngD3D_create(UINT8 scrnmode) {
+ 	}
+ 
+ 	d3d_enter_criticalsection();
+-	embedded = (GetParent(g_hWndMain) != NULL);
++	embedded = np2embed_isembedded(g_hWndMain);
+ 	scrnmng_create_pending = false;
+ 
+ 	current_d3d_imode = FSCRNCFG_d3d_imode;
+@@ -841,16 +842,18 @@ BRESULT scrnmngD3D_create(UINT8 scrnmode) {
+ 	winstyle = GetWindowLong(g_hWndMain, GWL_STYLE);
+ 	winstyleex = GetWindowLong(g_hWndMain, GWL_EXSTYLE);
+ 	if (scrnmode & SCRNMODE_FULLSCREEN) {
+-		if(!(lastscrnmode & SCRNMODE_FULLSCREEN)){
++		if(!(lastscrnmode & SCRNMODE_FULLSCREEN) && !embedded){
+ 			GetWindowPlacement(g_hWndMain, &wp);
+ 		}
+ 		scrnmode &= ~SCRNMODE_ROTATEMASK;
+ 		scrnmng.flag = SCRNFLAG_FULLSCREEN;
+-		winstyle &= ~(WS_CAPTION | WS_SYSMENU | WS_THICKFRAME);
+-		winstyle |= WS_POPUP;
++		winstyle &= ~(WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX);
++		if (!embedded) {
++			winstyle |= WS_POPUP;
++		}
+ 		//winstyleex |= WS_EX_TOPMOST;
+ 		d3d.menudisp = 0;
+-		d3d.menusize = GetSystemMetrics(SM_CYMENU);
++		d3d.menusize = embedded ? 0 : GetSystemMetrics(SM_CYMENU);
+ 		np2class_enablemenu(g_hWndMain, FALSE);
+ 		SetWindowLong(g_hWndMain, GWL_STYLE, winstyle);
+ 		SetWindowLong(g_hWndMain, GWL_EXSTYLE, winstyleex);
+@@ -880,17 +883,29 @@ BRESULT scrnmngD3D_create(UINT8 scrnmode) {
+ 		winstyle &= ~WS_POPUP;
+ 		winstyleex &= ~WS_EX_TOPMOST;
+ 		if(lastscrnmode & SCRNMODE_FULLSCREEN){
+-			int invalidsize = 0;
+-			ShowWindow(g_hWndMain, SW_HIDE);
+-			SetWindowLong(g_hWndMain, GWL_STYLE, winstyle);
+-			SetWindowLong(g_hWndMain, GWL_EXSTYLE, winstyleex);
+-			SetWindowPos(g_hWndMain, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE|SWP_NOSIZE|SWP_FRAMECHANGED);
+-			ShowWindow(g_hWndMain, SW_SHOWNORMAL);SetWindowPlacement(g_hWndMain, &wp);
++			if (embedded) {
++				// The host owns the child's geometry: only drop the fullscreen
++				// bits. Hiding it or restoring a stored WINDOWPLACEMENT (captured
++				// from a child) would move it to desktop coordinates.
++				SetWindowLong(g_hWndMain, GWL_STYLE, winstyle);
++				SetWindowLong(g_hWndMain, GWL_EXSTYLE, winstyleex);
++				SetWindowPos(g_hWndMain, HWND_NOTOPMOST, 0, 0, 0, 0,
++					SWP_NOMOVE|SWP_NOSIZE|SWP_FRAMECHANGED|SWP_NOACTIVATE);
++			}
++			else {
++				ShowWindow(g_hWndMain, SW_HIDE);
++				SetWindowLong(g_hWndMain, GWL_STYLE, winstyle);
++				SetWindowLong(g_hWndMain, GWL_EXSTYLE, winstyleex);
++				SetWindowPos(g_hWndMain, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE|SWP_NOSIZE|SWP_FRAMECHANGED);
++				ShowWindow(g_hWndMain, SW_SHOWNORMAL);SetWindowPlacement(g_hWndMain, &wp);
++			}
+ 		}else{
+ 			SetWindowLong(g_hWndMain, GWL_STYLE, winstyle);
+ 			SetWindowLong(g_hWndMain, GWL_EXSTYLE, winstyleex);
+ 			SetWindowPos(g_hWndMain, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE|SWP_NOSIZE|SWP_FRAMECHANGED|SWP_NOACTIVATE);
+-			GetWindowPlacement(g_hWndMain, &wp);
++			if (!embedded) {
++				GetWindowPlacement(g_hWndMain, &wp);
++			}
+ 		}
+ 	}
+ 	
+@@ -907,7 +922,7 @@ BRESULT scrnmngD3D_create(UINT8 scrnmode) {
+ 	d3d.d3dparam.SwapEffect = D3DSWAPEFFECT_DISCARD;
+ 	d3d.d3dparam.hDeviceWindow = g_hWndMain;
+ 	// D3D9 exclusive fullscreen cannot present into a WS_CHILD viewport.
+-	d3d.d3dparam.Windowed = (GetParent(g_hWndMain) ||
++	d3d.d3dparam.Windowed = (embedded ||
+ 		!((scrnmode & SCRNMODE_FULLSCREEN) && scrnmngD3D_isexclusive())) ? TRUE : FALSE;
+ 	d3d.d3dparam.EnableAutoDepthStencil = FALSE;
+ 	d3d.d3dparam.AutoDepthStencilFormat = D3DFMT_D16;

@@ -1,0 +1,7 @@
+{
+  "carpeta_juegos": "juegos",
+  "vigilar_descargas": true,
+  "puerto": 8098,
+  "caratulas_automaticas": true,
+  "emulador": "np21nt_x64.exe"
+}

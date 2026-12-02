@@ -1,0 +1,17 @@
+{
+  "name": "pc98-frontend-electron",
+  "productName": "NEC PC-98 Emulador",
+  "version": "1.0.0",
+  "description": "Frontend NEC PC-98 en Electron (ventana propia, sin navegador)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-packager . --platform=win32 --arch=x64 --icon=icono.ico --out=dist --overwrite"
+  },
+  "author": "NEC PC-98",
+  "license": "MIT",
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.5.0"
+  }
+}

@@ -1,0 +1,52 @@
+name: Validate overlay backend
+
+on:
+  push:
+    branches: [feature/gaming-overlay-integration]
+  pull_request:
+    branches: [feature/gaming-overlay-integration]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate JavaScript syntax
+        run: node --check 1-FRONTED/overlay/app.js
+      - name: Validate embedded Python and overlay assets
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          base = Path("1-FRONTED")
+          launcher = base / "iniciar_pc98.bat"
+          source = launcher.read_text(encoding="utf-8")
+          # The first line is the batch entry point; Python is invoked with -x.
+          python_source = "\n".join(source.splitlines()[1:])
+          compile(python_source, str(launcher), "exec")
+
+          expected = {
+              "/overlay/": ("index.html", "text/html; charset=utf-8"),
+              "/overlay/index.html": ("index.html", "text/html; charset=utf-8"),
+              "/overlay/styles.css": ("styles.css", "text/css; charset=utf-8"),
+              "/overlay/app.js": ("app.js", "application/javascript; charset=utf-8"),
+          }
+          for route, (filename, mime) in expected.items():
+              assert route in source, f"Missing route: {route}"
+              assert mime in source, f"Missing MIME type for {route}"
+              assert (base / "overlay" / filename).is_file(), f"Missing asset: {filename}"
+
+          html = (base / "overlay" / "index.html").read_text(encoding="utf-8")
+          css = (base / "overlay" / "styles.css").read_text(encoding="utf-8")
+          assert "game-image" not in html, "Synthetic gameplay image must not be in the overlay"
+          assert "background:transparent" in css, "Overlay page background must stay transparent"
+          app_js = (base / "overlay" / "app.js").read_text(encoding="utf-8")
+          assert 'postMessage("overlay-close")' in app_js, "Overlay close bridge is missing"
+          print("Embedded Python syntax and overlay routes/assets are valid.")
+          PY

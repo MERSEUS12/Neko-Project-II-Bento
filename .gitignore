@@ -1,0 +1,68 @@
+# === Neko Project II Bento ===
+# Artefactos de build (regenerables)
+build-bento/
+build-local/
+build/
+out/
+dist/
+CMakeFiles/
+CMakeCache.txt
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+!**/vst3sdk/**/*.lib
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.spec
+
+# Electron empaquetado (binarios de distribución)
+1-FRONTEND/electron/dist/
+
+# Runtime local del frontend (instalación, no fuente)
+1-FRONTEND/frontend/runtime/
+
+# Binarios empaquetados del producto
+*.exe
+!6-TOOLS/**/*.exe
+
+# Estado CRT en runtime (creado/actualizado al ejecutar; no es fuente)
+crt_control.json
+
+# Configuracion y estado local: NO se publican (contienen rutas absolutas de
+# este equipo y el historial de uso). Se versiona config.example.json como
+# plantilla. Los originales siguen trackeando los suyos; esto aplica solo al
+# Bento.
+1-FRONTEND/frontend/config.json
+1-FRONTEND/frontend/datos.json
+3-EMULATOR/config.json
+3-EMULATOR/datos.json
+
+# Saves y datos de usuario
+*.S0[0-9]
+*.nvram
+*.hip
+
+# Logs y evidencias
+*.log
+evidencia/
+
+# Editores / SO
+.vs/
+.vscode/
+*.user
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Git embebido dentro de módulos copiados (la historia se migra en la Fase 6,
+# con autorización — ver 7-DOCS/migration-report.md)
+**/.git/

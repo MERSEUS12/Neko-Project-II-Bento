@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "product": "Neko Project II Bento",
+  "bento_version": null,
+  "bento_version_note": "Sin definir: no se inventan números de versión. Se asigna al canalizar una distribución.",
+  "channel": null,
+  "channel_note": "Canal estable/experimental pendiente de decisión del propietario.",
+  "platform": {
+    "os": "windows",
+    "arch": "x64",
+    "toolchain": "MSVC (Visual Studio 2022 BuildTools) + vcpkg x64-windows-static",
+    "min_windows": "Windows 10 19045 (probado en 10/11)"
+  },
+  "provenance": {
+    "integration_date": "2026-12-02",
+    "integration_method": "copia de integración verificada por hash MD5 archivo-archivoo contra los repositorios originales",
+    "originals_modified": false,
+    "note": "Los repositorios originales no se tocaron. Todas las rutas de origen siguen intactas."
+  },
+  "components": [
+    {
+      "id": "frontend",
+      "path": "1-FRONTEND",
+      "source_repo": "https://github.com/MERSEUS12/Neko-Project-II-Frontend.git",
+      "source_path": "frontend-overlay",
+      "branch": "feature/gaming-overlay-integration",
+      "commit": "3384a3ea0a88afbbd5279474c798bbd1bb2f8ca1",
+      "commit_short": "3384a3e",
+      "local_modifications_incorporated": [
+        "1-FRONTED/config.json",
+        "1-FRONTED/datos.json",
+        "1-FRONTED/iniciar_pc98.bat",
+        "1-FRONTED/overlay/app.js",
+        "1-FRONTED/overlay/index.html",
+        "1-FRONTED/overlay/styles.css"
+      ],
+      "electron_shell": {
+        "version": "1.0.0",
+        "source_path": "prueba-local/frontend-electron",
+        "git_tracked": false,
+        "main_js_sha256_prefix": "80A42EBBC2B5A07B",
+        "electron": "^45.5.0",
+        "packager": "@electron/packager ^20.3.1"
+      },
+      "build_system": "electron-packager (npm run pack) + backend Python embebido en iniciar_pc98.bat",
+      "tests": "Sintaxis JS vía workflow validate-overlay-backend.yml (node --check + compile() del Python embebido)",
+      "license": "frontend-overlay/LICENSE"
+    },
+    {
+      "id": "auditor",
+      "path": "2-AUDITOR",
+      "source_repo": "https://github.com/MERSEUS12/Neko-Project-II-Frontend.git",
+      "source_path": "frontend-overlay/2-auditor",
+      "branch": "feature/gaming-overlay-integration",
+      "commit": "3384a3ea0a88afbbd5279474c798bbd1bb2f8ca1",
+      "commit_short": "3384a3e",
+      "git_tracked": true,
+      "build_system": "build_windows.ps1 (PyInstaller) + requirements-build.txt",
+      "tests": "pytest: tests/test_auditor.py (6 tests, pasan)",
+      "schema_version": 1,
+      "license": "frontend-overlay/LICENSE"
+    },
+    {
+      "id": "emulator",
+      "path": "3-EMULATOR",
+      "source_repo": "https://github.com/MERSEUS12/NP2kai-v2.git",
+      "source_path": "np2kai-altb",
+      "branch": "feature/alternative-b-child-window",
+      "commit": "aaa2ccf8a1b5563192c5e34475bff3c05cb545cc",
+      "commit_short": "aaa2ccf8",
+      "local_modifications_incorporated": [
+        "windows/dialog/d_disk.cpp",
+        "windows/np2.cpp",
+        "windows/np2arg.cpp",
+        "windows/np2arg.h",
+        "windows/np2embed.h (nuevo)",
+        "windows/scrnmng.cpp",
+        "windows/scrnmng_d3d.cpp"
+      ],
+      "upstream_version": "0.86.0.22",
+      "target": "NP21kai_windows",
+      "build_system": "CMake + MSVC, toolchain vcpkg x64-windows-static, BUILD_I286=OFF, USE_SDL2=OFF, pkg-config requerido",
+      "submodules": [
+        { "path": "cmake/FindWDK", "state": "poblado (24 archivos)", "required_by_ci": true },
+        { "path": "cmake/vst3_cmake", "state": "vacío (no inicializado)", "required_for_windows_target": false },
+        { "path": "vst3sdk", "state": "vacío (no inicializado)", "required_for_windows_target": false },
+        { "path": "cmake/sdl2-cmake-modules", "state": "ausente (declarado en .gitmodules)", "required_for_windows_target": false }
+      ],
+      "tests": "tests/test_invariant_i286c.c (requiere libcheck, no conectado al build); smoke-test de HWND en workflow build-windows.yml",
+      "license": "LICENSE + LICENSES/ (13 licencias de componentes)"
+    },
+    {
+      "id": "overlay",
+      "path": "4-OVERLAY",
+      "source_repo": "https://github.com/MERSEUS12/GamingOverlayHost.git",
+      "source_path": "GamingOverlayHost",
+      "branch": "main",
+      "commit": "e44afeb930552982cc226bb4f8b49e68c449a6ab",
+      "commit_short": "e44afeb",
+      "local_modifications_incorporated": [],
+      "build_system": "CMake + MSVC (uxtheme, WebView2, DirectComposition)",
+      "tests": "Sin suite propia; scripts manuales en 8-TESTS/manual y 8-TESTS/opencode",
+      "license": "Sin LICENSE propio en el repo de origen (ver 7-DOCS/licencias.md)"
+    }
+  ],
+  "dependencies": {
+    "external_build_time": [
+      "Visual Studio 2022 BuildTools (MSVC 14.44)",
+      "CMake 3.31",
+      "vcpkg con libpng:x64-windows-static",
+      "pkg-config (msys2, vía vcpkg downloads)",
+      "Node.js 26 + npm 11 (solo para el empaquetado Electron)",
+      "Python 3.11 (backend del frontend y tests del Auditor)"
+    ],
+    "runtime": [
+      "WebView2 Runtime (overlay)",
+      "Python 3.11 en el equipo destino (frontend backend)",
+      "DirectX/D3D9Ex + DirectComposition (Windows 10+)"
+    ]
+  },
+  "artifact_hashes": {
+    "note": "Se rellenan al generar la distribución; aún no hay artefactos publicados."
+  }
+}

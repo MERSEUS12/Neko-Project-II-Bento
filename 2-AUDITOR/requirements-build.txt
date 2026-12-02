@@ -1,0 +1,3 @@
+# Dependencias usadas únicamente para generar Auditor.exe en el entorno de compilación.
+# El equipo de destino no necesita instalar Python ni PyInstaller.
+pyinstaller==6.16.0

@@ -1,0 +1,173 @@
+<!-- SHADER_PLUS_TAB -->
+        <button class="tab" role="tab" data-tab="shaderplus" aria-selected="false"><span>✦</span>Shader Plus</button>
+<!-- /SHADER_PLUS_TAB -->
+
+<!-- SHADER_PLUS_PANEL -->
+      <div class="overlay-scroll tab-panel" id="panel-shaderplus">
+
+        <section class="section shader-section">
+          <div class="section-heading"><span class="section-icon">✦</span><h2>SHADER PLUS</h2><span class="status" id="spStatus">INDEPENDIENTE</span></div>
+          <p class="helper">Dos shaders independientes. Activar uno apaga el CRT principal; activar el CRT principal apaga Shader Plus. Pulsa el shader activo para desactivarlo.</p>
+          <div class="sp-choice">
+            <button class="sp-card" type="button" data-sp-mode="1">
+              <span class="sp-card-icon">▦</span>
+              <span class="sp-card-text"><strong>Best Dithering</strong><small>Tramas fundidas, arcoíris y señal analógica</small></span>
+              <span class="sp-card-state">INACTIVO</span>
+            </button>
+            <button class="sp-card" type="button" data-sp-mode="2">
+              <span class="sp-card-icon">▣</span>
+              <span class="sp-card-text"><strong>Retro TV Filter</strong><small>Máscara, curvatura, glow y protección de texto</small></span>
+              <span class="sp-card-state">INACTIVO</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="section sp-panel" id="sp-panel-best" hidden>
+          <div class="section-heading"><span class="section-icon">▦</span><h2>BEST DITHERING</h2><span class="status status-blue">SEÑAL</span></div>
+
+          <div class="field-row">
+            <label class="field-label" for="spBdSignal">Señal</label>
+            <select class="overlay-select" id="spBdSignal" data-sp-setting="bdSignal">
+              <option value="0">RGB (limpio)</option>
+              <option value="1">S-Video</option>
+              <option value="2">Composite</option>
+              <option value="3" selected>Composite + arcoíris</option>
+              <option value="4">RF</option>
+            </select>
+          </div>
+
+          <div class="range-row">
+            <div><label>Suavizado de dithering</label><output>55%</output></div>
+            <input type="range" data-sp-setting="bdDither" min="0" max="100" value="55">
+          </div>
+          <div class="range-row">
+            <div><label>Intensidad de arcoíris</label><output>60%</output></div>
+            <input type="range" data-sp-setting="bdRainbow" min="0" max="100" value="60">
+          </div>
+
+          <div class="sp-grid">
+            <div class="field-row">
+              <label class="field-label" for="spBdRegion">Región</label>
+              <select class="overlay-select" id="spBdRegion" data-sp-setting="bdRegion">
+                <option value="0">NTSC-U</option>
+                <option value="1" selected>NTSC-J</option>
+                <option value="2">PAL</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="spBdTemp">Temperatura</label>
+              <select class="overlay-select" id="spBdTemp" data-sp-setting="bdTemp">
+                <option value="0" selected>Normal</option>
+                <option value="1">Cálido</option>
+                <option value="2">Frío</option>
+              </select>
+            </div>
+          </div>
+
+          <p class="helper">La máscara fina, las scanlines suaves y el glow van fijos dentro del shader; no tienen controles.</p>
+        </section>
+
+        <section class="section sp-panel" id="sp-panel-retro" hidden>
+          <div class="section-heading"><span class="section-icon">▣</span><h2>RETRO TV FILTER</h2><span class="status status-blue">PANTALLA</span></div>
+
+          <div class="field-row">
+            <label class="field-label" for="spRtMaskType">Máscara</label>
+            <select class="overlay-select" id="spRtMaskType" data-sp-setting="rtMaskType">
+              <option value="0">Sin máscara</option>
+              <option value="1">Aperture Grille</option>
+              <option value="2" selected>Shadow Mask</option>
+              <option value="3">Slot Mask</option>
+            </select>
+          </div>
+          <div class="range-row">
+            <div><label>Intensidad de máscara</label><output>45%</output></div>
+            <input type="range" data-sp-setting="rtMask" min="0" max="100" value="45">
+          </div>
+
+          <div class="field-row">
+            <label class="field-label" for="spRtScreen">Pantalla</label>
+            <select class="overlay-select" id="spRtScreen" data-sp-setting="rtCurved">
+              <option value="0">Plana</option>
+              <option value="1" selected>Curva</option>
+            </select>
+          </div>
+          <div class="range-row">
+            <div><label>Curvatura</label><output>35%</output></div>
+            <input type="range" data-sp-setting="rtCurvature" min="0" max="100" value="35">
+          </div>
+
+          <div class="field-row">
+            <label class="field-label" for="spRtSignal">Señal</label>
+            <select class="overlay-select" id="spRtSignal" data-sp-setting="rtSignal">
+              <option value="0">RGB (limpio)</option>
+              <option value="1">S-Video</option>
+              <option value="2">Composite</option>
+              <option value="3" selected>Composite + arcoíris</option>
+              <option value="4">RF</option>
+              <option value="5">MD Rainbows I</option>
+              <option value="6">MD Rainbows II</option>
+            </select>
+          </div>
+
+          <div class="sp-grid">
+            <div class="field-row">
+              <label class="field-label" for="spRtRegion">Región</label>
+              <select class="overlay-select" id="spRtRegion" data-sp-setting="rtRegion">
+                <option value="0">NTSC-U</option>
+                <option value="1" selected>NTSC-J</option>
+                <option value="2">PAL</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="spRtTemp">Temperatura</label>
+              <select class="overlay-select" id="spRtTemp" data-sp-setting="rtTemp">
+                <option value="0" selected>Normal</option>
+                <option value="1">Cálido</option>
+                <option value="2">Frío</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sp-grid">
+            <div class="range-row">
+              <div><label>Scanlines</label><output>35%</output></div>
+              <input type="range" data-sp-setting="rtScan" min="0" max="100" value="35">
+            </div>
+            <div class="range-row">
+              <div><label>Glow</label><output>35%</output></div>
+              <input type="range" data-sp-setting="rtGlow" min="0" max="100" value="35">
+            </div>
+          </div>
+
+          <div class="sp-divider"><span>PROTECCIÓN DEL TEXTO</span></div>
+
+          <div class="range-row">
+            <div><label>Detalle fino automático</label><output>80%</output></div>
+            <input type="range" data-sp-setting="rtTextAuto" min="0" max="100" value="80">
+          </div>
+          <p class="helper">Atenúa el glow donde hay trazos de 1–2 px, como el texto PC-98, y lo conserva en zonas amplias.</p>
+
+          <div class="toggle-row"><span>Zona de texto manual</span><label class="switch small"><input type="checkbox" data-sp-setting="rtTextZone"><span></span></label></div>
+          <div class="toggle-row"><span>Activa + ver recuadro</span><label class="switch small"><input type="checkbox" data-sp-setting="rtTextShow"><span></span></label></div>
+
+          <div class="zone-grid">
+            <div class="zone-cell"><label>X <output>22%</output></label><input type="range" data-sp-setting="rtZoneX" min="0" max="90" value="22"></div>
+            <div class="zone-cell"><label>Y <output>58%</output></label><input type="range" data-sp-setting="rtZoneY" min="0" max="90" value="58"></div>
+            <div class="zone-cell"><label>Ancho <output>56%</output></label><input type="range" data-sp-setting="rtZoneW" min="5" max="100" value="56"></div>
+            <div class="zone-cell"><label>Alto <output>32%</output></label><input type="range" data-sp-setting="rtZoneH" min="5" max="100" value="32"></div>
+          </div>
+        </section>
+
+        <section class="section view-tools">
+          <div class="section-heading"><span class="section-icon">◐</span><h2>HERRAMIENTAS DE VISTA</h2><span class="status">NO SON DEL SHADER</span></div>
+          <div class="range-row">
+            <div><label>Comparación con el original</label><output>0%</output></div>
+            <input type="range" data-sp-setting="compare" min="0" max="100" value="0">
+          </div>
+          <div class="toggle-row"><span>Píxeles 1:1 (muestreo exacto)</span><label class="switch small"><input type="checkbox" data-sp-setting="pixelExact"><span></span></label></div>
+          <p class="helper">La comparación parte la imagen: a la izquierda el fotograma tal cual, a la derecha el resultado del shader.</p>
+        </section>
+
+        <div class="sp-actions"><button class="secondary-btn" id="spReset" type="button">↺ Restablecer este shader</button></div>
+      </div>
+<!-- /SHADER_PLUS_PANEL -->

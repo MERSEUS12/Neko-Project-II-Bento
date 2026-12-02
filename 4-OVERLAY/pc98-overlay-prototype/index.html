@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEC PC-98 Â· Gaming Overlay CRT</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <input class="side-state" type="radio" name="side" id="side-right" checked>
+  <input class="side-state" type="radio" name="side" id="side-left">
+  <main class="game-screen">
+    <aside class="overlay" data-tab="main" aria-label="Configuración rápida">
+      <header class="overlay-header">
+        <div class="brand"><div><strong>CONFIGURACIÓN RÁPIDA</strong></div></div>
+        <div class="header-actions"><span class="live-dot" id="gameStatus">● CONECTANDO</span><button class="icon-btn" title="Ocultar panel">×</button></div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="Secciones del overlay">
+        <button class="tab active" role="tab" data-tab="main" aria-selected="true"><span>⚙</span>Principal</button>
+                <button class="tab" role="tab" data-tab="shaderplus" aria-selected="false"><span>✦</span>Shader Plus</button>
+        <button class="tab" role="tab" data-tab="save" aria-selected="false"><span>▣</span>Save State</button>
+        <button class="tab" role="tab" data-tab="library" aria-selected="false"><span>▦</span>Biblioteca</button>
+      </nav>
+
+      <div class="overlay-scroll tab-panel active" id="panel-main">
+        <section class="section shader-section">
+          <div class="section-heading"><span class="section-icon">▧</span><h2>SHADER FILTER · CRT</h2><span class="status">CONFIGURACIÓN</span></div>
+          <div class="master-row"><div><strong>Activar procesamiento CRT</strong></div><label class="switch"><input type="checkbox" data-setting="enabled" checked><span></span></label></div>
+          <div class="profile-row">
+            <span class="field-label">Perfil activo</span>
+            <div class="profile-tabs"><button class="profile-tab active" data-profile="general">Perfil general</button><button class="profile-tab" data-profile="game" id="gameProfileTab" disabled title="Se habilita cuando el host proporciona el ID del juego">Perfil de este juego</button></div>
+          </div>
+          <p class="helper" id="shaderStatus"></p>
+
+          <div class="effect-list">
+            <div class="effect-card">
+              <div class="effect-top"><div class="effect-name"><span class="effect-glyph">▤</span><div><strong>Scanlines</strong><small>Líneas horizontales CRT</small></div></div><label class="switch small"><input type="checkbox" data-setting="scanEnabled" checked><span></span></label></div>
+              <div class="range-line"><input type="range" data-setting="scan" min="0" max="100" value="28"><output>28%</output></div>
+            </div>
+            <div class="effect-card">
+              <div class="effect-top"><div class="effect-name"><span class="effect-glyph rgb">RGB</span><div><strong>RGB Mask</strong><small>Máscara de fósforo RGB</small></div></div><label class="switch small"><input type="checkbox" data-setting="maskEnabled" checked><span></span></label></div>
+              <div class="range-line"><input type="range" data-setting="mask" min="0" max="100" value="12"><output>12%</output></div>
+            </div>
+            <div class="effect-card">
+              <div class="effect-top"><div class="effect-name"><span class="effect-glyph">◉</span><div><strong>Vignette</strong><small>Oscurecimiento de bordes</small></div></div><label class="switch small"><input type="checkbox" data-setting="vignetteEnabled" checked><span></span></label></div>
+              <div class="range-line"><input type="range" data-setting="vignette" min="0" max="100" value="18"><output>18%</output></div>
+            </div>
+            <div class="effect-card">
+              <div class="effect-top"><div class="effect-name"><span class="effect-glyph">✧</span><div><strong>Glow</strong><small>Resplandor de fósforo</small></div></div><label class="switch small"><input type="checkbox" data-setting="glowEnabled" checked><span></span></label></div>
+              <div class="range-line"><input type="range" data-setting="glow" min="0" max="100" value="10"><output>10%</output></div>
+            </div>
+            <div class="effect-card">
+              <div class="effect-top"><div class="effect-name"><span class="effect-glyph">▱</span><div><strong>Curvature</strong><small>Curvatura de pantalla</small></div></div><label class="switch small"><input type="checkbox" data-setting="curvatureEnabled"><span></span></label></div>
+              <div class="range-line"><input type="range" data-setting="curvature" min="0" max="100" value="0"><output>0%</output></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section image-section">
+          <div class="section-heading"><span class="section-icon">◐</span><h2>IMAGEN · CONFIGURACIÓN RÁPIDA</h2></div>
+          <div class="range-row"><div><label>Brillo</label><output>100%</output></div><input type="range" data-setting="brightness" min="0" max="200" value="100"></div>
+          <div class="range-row"><div><label>Contraste</label><output>100%</output></div><input type="range" data-setting="contrast" min="0" max="200" value="100"></div>
+        </section><section class="section profile-section">
+          <div class="section-heading"><span class="section-icon">▤</span><h2>PERFILES</h2></div>
+          <div class="profile-actions"><button class="secondary-btn" id="exportProfile">⇩ Exportar JSON</button><button class="secondary-btn" id="importProfile">⇧ Importar JSON</button><input type="file" id="profileFile" accept=".json,application/json" hidden></div>
+          <div class="save-row"><input type="text" value="Mi perfil CRT" id="profileName" aria-label="Nombre para exportar el perfil"><button class="primary-btn" id="saveProfile">Guardar ajustes</button></div>
+        </section>
+
+        <section class="section audio-section">
+          <div class="section-heading"><span class="section-icon">♫</span><h2>AUDIO</h2><span class="mini-value" id="audioMiniValue">—</span></div>
+          <div class="range-row"><div><label>Volumen general</label><output id="audioOutput">—</output></div><input type="range" data-setting="volume" min="0" max="100" value="75"></div>
+          <p class="helper" id="audioStatus"></p>
+        </section>
+        <section class="section telemetry">
+          <div class="section-heading"><span class="section-icon">⌁</span><h2>TELEMETRÍA</h2><span class="status status-blue">MONITOR</span></div>
+          <div class="metrics"><div class="metric"><small>FPS</small><strong id="metricFps">—</strong><em>REAL</em></div><div class="metric"><small>CPU</small><strong id="metricCpu">—</strong><em>PROCESO</em></div><div class="metric"><small>RAM</small><strong id="metricRam">—</strong><em>PROCESO</em></div></div>
+        </section>
+      </div>
+
+            <div class="overlay-scroll tab-panel" id="panel-shaderplus">
+
+        <section class="section shader-section">
+          <div class="section-heading"><span class="section-icon">✦</span><h2>SHADER PLUS</h2><span class="status" id="spStatus">INDEPENDIENTE</span></div>
+          <p class="helper">Dos shaders independientes. Activar uno apaga el CRT principal; activar el CRT principal apaga Shader Plus. Pulsa el shader activo para desactivarlo.</p>
+          <div class="sp-choice">
+            <button class="sp-card" type="button" data-sp-mode="1">
+              <span class="sp-card-icon">▦</span>
+              <span class="sp-card-text"><strong>Best Dithering</strong><small>Tramas fundidas, arcoíris y señal analógica</small></span>
+              <span class="sp-card-state">INACTIVO</span>
+            </button>
+            <button class="sp-card" type="button" data-sp-mode="2">
+              <span class="sp-card-icon">▣</span>
+              <span class="sp-card-text"><strong>Retro TV Filter</strong><small>Máscara, curvatura, glow y protección de texto</small></span>
+              <span class="sp-card-state">INACTIVO</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="section sp-panel" id="sp-panel-best" hidden>
+          <div class="section-heading"><span class="section-icon">▦</span><h2>BEST DITHERING</h2><span class="status status-blue">SEÑAL</span></div>
+
+          <div class="field-row">
+            <label class="field-label" for="spBdSignal">Señal</label>
+            <select class="overlay-select" id="spBdSignal" data-sp-setting="bdSignal">
+              <option value="0">RGB (limpio)</option>
+              <option value="1">S-Video</option>
+              <option value="2">Composite</option>
+              <option value="3" selected>Composite + arcoíris</option>
+              <option value="4">RF</option>
+            </select>
+          </div>
+
+          <div class="range-row">
+            <div><label>Suavizado de dithering</label><output>55%</output></div>
+            <input type="range" data-sp-setting="bdDither" min="0" max="100" value="55">
+          </div>
+          <div class="range-row">
+            <div><label>Intensidad de arcoíris</label><output>60%</output></div>
+            <input type="range" data-sp-setting="bdRainbow" min="0" max="100" value="60">
+          </div>
+
+          <div class="sp-grid">
+            <div class="field-row">
+              <label class="field-label" for="spBdRegion">Región</label>
+              <select class="overlay-select" id="spBdRegion" data-sp-setting="bdRegion">
+                <option value="0">NTSC-U</option>
+                <option value="1" selected>NTSC-J</option>
+                <option value="2">PAL</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="spBdTemp">Temperatura</label>
+              <select class="overlay-select" id="spBdTemp" data-sp-setting="bdTemp">
+                <option value="0" selected>Normal</option>
+                <option value="1">Cálido</option>
+                <option value="2">Frío</option>
+              </select>
+            </div>
+          </div>
+
+          <p class="helper">La máscara fina, las scanlines suaves y el glow van fijos dentro del shader; no tienen controles.</p>
+        </section>
+
+        <section class="section sp-panel" id="sp-panel-retro" hidden>
+          <div class="section-heading"><span class="section-icon">▣</span><h2>RETRO TV FILTER</h2><span class="status status-blue">PANTALLA</span></div>
+
+          <div class="field-row">
+            <label class="field-label" for="spRtMaskType">Máscara</label>
+            <select class="overlay-select" id="spRtMaskType" data-sp-setting="rtMaskType">
+              <option value="0">Sin máscara</option>
+              <option value="1">Aperture Grille</option>
+              <option value="2" selected>Shadow Mask</option>
+              <option value="3">Slot Mask</option>
+            </select>
+          </div>
+          <div class="range-row">
+            <div><label>Intensidad de máscara</label><output>45%</output></div>
+            <input type="range" data-sp-setting="rtMask" min="0" max="100" value="45">
+          </div>
+
+          <div class="field-row">
+            <label class="field-label" for="spRtScreen">Pantalla</label>
+            <select class="overlay-select" id="spRtScreen" data-sp-setting="rtCurved">
+              <option value="0">Plana</option>
+              <option value="1" selected>Curva</option>
+            </select>
+          </div>
+          <div class="range-row">
+            <div><label>Curvatura</label><output>35%</output></div>
+            <input type="range" data-sp-setting="rtCurvature" min="0" max="100" value="35">
+          </div>
+
+          <div class="field-row">
+            <label class="field-label" for="spRtSignal">Señal</label>
+            <select class="overlay-select" id="spRtSignal" data-sp-setting="rtSignal">
+              <option value="0">RGB (limpio)</option>
+              <option value="1">S-Video</option>
+              <option value="2">Composite</option>
+              <option value="3" selected>Composite + arcoíris</option>
+              <option value="4">RF</option>
+              <option value="5">MD Rainbows I</option>
+              <option value="6">MD Rainbows II</option>
+            </select>
+          </div>
+
+          <div class="sp-grid">
+            <div class="field-row">
+              <label class="field-label" for="spRtRegion">Región</label>
+              <select class="overlay-select" id="spRtRegion" data-sp-setting="rtRegion">
+                <option value="0">NTSC-U</option>
+                <option value="1" selected>NTSC-J</option>
+                <option value="2">PAL</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="spRtTemp">Temperatura</label>
+              <select class="overlay-select" id="spRtTemp" data-sp-setting="rtTemp">
+                <option value="0" selected>Normal</option>
+                <option value="1">Cálido</option>
+                <option value="2">Frío</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sp-grid">
+            <div class="range-row">
+              <div><label>Scanlines</label><output>35%</output></div>
+              <input type="range" data-sp-setting="rtScan" min="0" max="100" value="35">
+            </div>
+            <div class="range-row">
+              <div><label>Glow</label><output>35%</output></div>
+              <input type="range" data-sp-setting="rtGlow" min="0" max="100" value="35">
+            </div>
+          </div>
+
+          <div class="sp-divider"><span>PROTECCIÓN DEL TEXTO</span></div>
+
+          <div class="range-row">
+            <div><label>Detalle fino automático</label><output>80%</output></div>
+            <input type="range" data-sp-setting="rtTextAuto" min="0" max="100" value="80">
+          </div>
+          <p class="helper">Atenúa el glow donde hay trazos de 1–2 px, como el texto PC-98, y lo conserva en zonas amplias.</p>
+
+          <div class="toggle-row"><span>Zona de texto manual</span><label class="switch small"><input type="checkbox" data-sp-setting="rtTextZone"><span></span></label></div>
+          <div class="toggle-row"><span>Activa + ver recuadro</span><label class="switch small"><input type="checkbox" data-sp-setting="rtTextShow"><span></span></label></div>
+
+          <div class="zone-grid">
+            <div class="zone-cell"><label>X <output>22%</output></label><input type="range" data-sp-setting="rtZoneX" min="0" max="90" value="22"></div>
+            <div class="zone-cell"><label>Y <output>58%</output></label><input type="range" data-sp-setting="rtZoneY" min="0" max="90" value="58"></div>
+            <div class="zone-cell"><label>Ancho <output>56%</output></label><input type="range" data-sp-setting="rtZoneW" min="5" max="100" value="56"></div>
+            <div class="zone-cell"><label>Alto <output>32%</output></label><input type="range" data-sp-setting="rtZoneH" min="5" max="100" value="32"></div>
+          </div>
+        </section>
+
+        <section class="section view-tools">
+          <div class="section-heading"><span class="section-icon">◐</span><h2>HERRAMIENTAS DE VISTA</h2><span class="status">NO SON DEL SHADER</span></div>
+          <div class="range-row">
+            <div><label>Comparación con el original</label><output>0%</output></div>
+            <input type="range" data-sp-setting="compare" min="0" max="100" value="0">
+          </div>
+          <div class="toggle-row"><span>Píxeles 1:1 (muestreo exacto)</span><label class="switch small"><input type="checkbox" data-sp-setting="pixelExact"><span></span></label></div>
+          <p class="helper">La comparación parte la imagen: a la izquierda el fotograma tal cual, a la derecha el resultado del shader.</p>
+        </section>
+
+        <div class="sp-actions"><button class="secondary-btn" id="spReset" type="button">↺ Restablecer este shader</button></div>
+      </div>
+
+      <div class="overlay-scroll tab-panel" id="panel-save">
+        <section class="section">
+          <div class="section-heading">
+            <span class="section-icon">▣</span><h2>SAVE STATE · NP2KAI</h2>
+            <button class="secondary-btn mini" id="refreshSlots">↻ Actualizar</button>
+          </div>
+          <p class="helper">10 ranuras nativas (.S00–.S09) junto al ejecutable de NP2kai. Las mismas que muestra el frontend.</p>
+          <p class="helper" id="slotStatus"></p>
+          <div class="slot-grid" id="slotGrid"></div>
+        </section>
+      </div>
+
+      <div class="overlay-scroll tab-panel" id="panel-library">
+        <section class="section">
+          <div class="recent-grid" id="recentList"></div>
+          <div class="library-bar">
+            <p class="helper">Un clic selecciona · doble clic inicia el juego.</p>
+            <button class="link-btn" id="libraryToggle" type="button">Ver todos →</button>
+          </div>
+          <div class="game-list" id="gameList" hidden></div>
+          <p class="library-status" id="libraryStatus"></p>
+        </section>
+      </div>
+
+      <footer class="overlay-footer">
+        <div class="side-choice"><span>POSICIÓN DEL PANEL</span><div class="side-buttons"><label for="side-left">← IZQUIERDA</label><label for="side-right">DERECHA →</label></div></div>
+        <div class="bottom-actions"><button class="secondary-btn" id="resetAll">Restablecer</button><button class="primary-btn" id="closePanel">Ocultar</button></div>
+        <div class="footer-note"><span>CTRL + F1</span> MOSTRAR / OCULTAR <i></i> AJUSTES EN VIVO</div>
+      </footer>
+    </aside>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
