@@ -104,18 +104,54 @@ jobs:
           ninja --version
           pkg-config --version
 
-      - name: Install Windows Driver Kit from official NuGet package
+      - name: Detect installed WDK or restore fallback from NuGet
         shell: pwsh
         run: |
-          nuget install Microsoft.Windows.WDK.x64 -Version 10.0.26100.6584 -OutputDirectory packages -NonInteractive
-          $ntddk = Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE "packages") -Filter ntddk.h -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $ntddk) { throw "WDK NuGet package was restored but ntddk.h was not found." }
-          $wdkContentRoot = Split-Path (Split-Path (Split-Path (Split-Path $ntddk.FullName -Parent) -Parent) -Parent) -Parent
-          $expectedHeader = Join-Path $wdkContentRoot "Include"
-          if (-not (Test-Path $expectedHeader)) { throw "Invalid WDKContentRoot: $wdkContentRoot" }
+          $ErrorActionPreference = "Stop"
+
+          # Prefer the WDK already installed on the windows-2022 hosted runner.
+          $candidateRoots = @()
+          if ($env:WDKContentRoot) { $candidateRoots += $env:WDKContentRoot }
+          $candidateRoots += @(
+            "C:\Program Files (x86)\Windows Kits\10",
+            "C:\Program Files\Windows Kits\10"
+          )
+
+          $wdkContentRoot = $null
+          $ntddk = $null
+          foreach ($root in ($candidateRoots | Select-Object -Unique)) {
+            if (-not (Test-Path (Join-Path $root "Include"))) { continue }
+            $headers = @(Get-ChildItem (Join-Path $root "Include") -Path "*/km/ntddk.h" -ErrorAction SilentlyContinue)
+            if ($headers.Count -gt 0) {
+              $ntddk = $headers | Sort-Object { try { [version]$_.Directory.Parent.Name } catch { [version]"0.0" } } -Descending | Select-Object -First 1
+              $wdkContentRoot = $root
+              break
+            }
+          }
+
+          if ($wdkContentRoot) {
+            Write-Host "Using preinstalled WDK: $wdkContentRoot"
+          }
+          else {
+            Write-Host "A usable preinstalled WDK was not found; restoring the pinned NuGet fallback."
+            nuget install Microsoft.Windows.WDK.x64 -Version 10.0.26100.6584 -OutputDirectory packages -NonInteractive
+            $ntddk = Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE "packages") -Filter ntddk.h -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $ntddk) { throw "WDK fallback was restored but ntddk.h was not found." }
+
+            # Walk upward from ntddk.h until the directory containing Include is found.
+            $cursor = $ntddk.Directory
+            while ($cursor -and -not (Test-Path (Join-Path $cursor.FullName "Include"))) {
+              $cursor = $cursor.Parent
+            }
+            if (-not $cursor) { throw "Could not determine WDKContentRoot from $($ntddk.FullName)." }
+            $wdkContentRoot = $cursor.FullName
+          }
+
+          $validatedHeaders = @(Get-ChildItem (Join-Path $wdkContentRoot "Include") -Path "*/km/ntddk.h" -ErrorAction SilentlyContinue)
+          if ($validatedHeaders.Count -eq 0) { throw "WDKContentRoot has no Include/<version>/km/ntddk.h: $wdkContentRoot" }
           "WDKContentRoot=$wdkContentRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host "WDKContentRoot=$wdkContentRoot"
-          Write-Host "WDK header: $($ntddk.FullName)"
+          Write-Host "Validated WDK header: $($ntddk.FullName)"
 
       - name: Install vcpkg and libpng
         shell: pwsh
