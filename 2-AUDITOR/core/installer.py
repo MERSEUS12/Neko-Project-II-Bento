@@ -47,6 +47,25 @@ class ComponentInstaller:
             context.check_cancel()
 
     @staticmethod
+    def is_pe_executable(path: str | Path) -> bool:
+        """Valida MZ y la firma PE sin ejecutar el binario."""
+        try:
+            with Path(path).open("rb") as stream:
+                if stream.read(2) != b"MZ":
+                    return False
+                stream.seek(0x3C)
+                raw_offset = stream.read(4)
+                if len(raw_offset) != 4:
+                    return False
+                offset = int.from_bytes(raw_offset, "little")
+                if offset > 16 * 1024 * 1024:
+                    return False
+                stream.seek(offset)
+                return stream.read(4) == b"PE\\0\\0"
+        except (OSError, ValueError):
+            return False
+
+    @staticmethod
     def _relative_name(info: zipfile.ZipInfo) -> PurePosixPath | None:
         raw = info.filename
         if not isinstance(raw, str) or not raw or "\x00" in raw or "\\" in raw:
@@ -206,6 +225,14 @@ class ComponentInstaller:
             _, sentinel = _COMPONENTS[candidate.component_id]
             if not (staged / Path(*PurePosixPath(sentinel).parts)).is_file():
                 raise ValidationError("El paquete extraído no contiene su archivo esencial.")
+            if candidate.component_id in ("emulator", "container"):
+                executable = staged / Path(*PurePosixPath(sentinel).parts)
+                if not self.is_pe_executable(executable):
+                    raise ValidationError("El ejecutable del paquete no tiene una cabecera PE válida.")
+            elif candidate.component_id == "frontend":
+                executables = [p for p in staged.glob("*.exe") if p.is_file()]
+                if not executables or not any(self.is_pe_executable(p) for p in executables):
+                    raise ValidationError("El paquete Frontend no contiene un ejecutable PE válido.")
             self._check_cancel(context)
 
             if target.exists():
