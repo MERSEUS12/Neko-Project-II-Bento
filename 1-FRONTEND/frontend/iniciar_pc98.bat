@@ -2455,13 +2455,15 @@ def create_local_server(handler, requested_port):
 if __name__ == "__main__":
     c = config()
     requested_port = int(os.environ.get("PC98_PORT") or c.get("puerto", 8098))
-    if os.environ.get("PC98_PORT"):
-        PORT = requested_port
-        srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
-    else:
-        srv, PORT = create_local_server(H, requested_port)
+    # Python reserva el puerto de forma atómica. No se hace una prueba previa
+    # desde Electron porque otro proceso podría ocuparlo entre la prueba y el bind.
+    # 10048 = puerto en uso; 10013 = acceso al socket denegado (no implica
+    # necesariamente que otro proceso esté escuchando). En ambos casos se prueba otro.
+    srv, PORT = create_local_server(H, requested_port)
     if PORT != requested_port:
         print(f"Puerto {requested_port} no disponible; se utilizará {PORT}.")
+    # Electron lee esta señal para abrir exactamente el puerto que Python reservó.
+    print(f"PC98_PORT_READY={PORT}", flush=True)
     print("Emulador :", c.get("emulador") or "(NO configurado: edita config.json)")
     print("Juegos   :", games_dir(c))
     print(f"Interfaz : http://127.0.0.1:{PORT}  (Ctrl+C para cerrar)")
