@@ -27,6 +27,12 @@ def configure_games_library(config_path: Path, games_path: Path) -> dict:
         raise ValidationError(
             "La carpeta de la biblioteca de juegos no existe o no es un directorio."
         )
+    if not config_path.parent.is_dir():
+        raise ValidationError(
+            "El Frontend todavía no está instalado en la carpeta seleccionada. "
+            "No se creará resources/frontend de forma anticipada; instala primero "
+            "el componente Frontend y vuelve a guardar la biblioteca."
+        )
     if config_path.exists() and not config_path.is_file():
         raise ValidationError("La ruta de configuración no es un archivo.")
 
@@ -45,7 +51,6 @@ def configure_games_library(config_path: Path, games_path: Path) -> dict:
     backup_path = None
 
     try:
-        config_path.parent.mkdir(parents=True, exist_ok=True)
         if config_path.is_file():
             stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
             backup_path = config_path.with_name(
