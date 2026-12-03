@@ -107,7 +107,7 @@ def run_install_request(request_path: str | Path) -> int:
         manual_ini = request.get("ini")
         if manual_exe:
             manual_exe = Path(str(manual_exe)).expanduser().resolve(strict=True)
-            if not manual_exe.is_file() or manual_exe.suffix.lower() != ".exe":
+            if not manual_exe.is_file() or manual_exe.suffix.lower() != ".exe" or not ComponentInstaller.is_pe_executable(manual_exe):
                 raise ValidationError("El EXE seleccionado no es válido.")
         if manual_ini:
             manual_ini = Path(str(manual_ini)).expanduser().resolve(strict=True)
@@ -190,6 +190,20 @@ def run_install_request(request_path: str | Path) -> int:
         installation["components"] = component_versions
         installation["updated_at"] = datetime.now(timezone.utc).isoformat()
         installation_backup = _atomic_json(installation_path, installation)
+        ini_candidates = (
+            root / "3-EMULATOR/np21.ini",
+            root / "Emulador/np21.ini",
+            root / "Emulador/NP21kai_windows.ini",
+        )
+        detected_ini = manual_ini if manual_ini is not None else next(
+            (path for path in ini_candidates if path.is_file()), None
+        )
+        warnings = []
+        if emulator is not None and detected_ini is None:
+            warnings.append(
+                "No se encontró un INI junto al emulador. No se creó uno automáticamente; "
+                "puedes seleccionarlo en la instalación manual."
+            )
 
         print(json.dumps({
             "type": "result", "ok": True, "components": results,
@@ -197,6 +211,8 @@ def run_install_request(request_path: str | Path) -> int:
             "installation_path": str(installation_path),
             "installation_backup": installation_backup,
             "emulator": str(emulator) if emulator else None,
+            "emulator_ini": str(detected_ini) if detected_ini else None,
+            "warnings": warnings,
         }, ensure_ascii=False), flush=True)
         return 0
     except Exception as exc:
