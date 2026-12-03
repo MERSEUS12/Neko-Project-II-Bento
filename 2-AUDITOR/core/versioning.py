@@ -44,13 +44,19 @@ class VersionCandidate:
             raise ValidationError("El canal debe ser stable o experimental.")
         if self.source not in ("github_releases", "github_actions"):
             raise ValidationError("La fuente de versión no es válida.")
+        if not isinstance(self.download_url, str):
+            raise ValidationError("La URL de descarga es obligatoria.")
         parsed = urlparse(self.download_url)
         if parsed.scheme != "https" or not parsed.netloc:
             raise ValidationError("La descarga debe usar una URL HTTPS válida.")
+        if not isinstance(self.sha256, str):
+            raise ValidationError("El candidato debe incluir un SHA-256 válido.")
         digest = self.sha256.removeprefix("sha256:").lower()
         if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
             raise ValidationError("El candidato debe incluir un SHA-256 válido.")
         object.__setattr__(self, "sha256", digest)
+        if self.platform != "windows" or self.architecture != "x64":
+            raise ValidationError("Solo se admiten candidatos Windows x64.")
         if self.source == "github_releases" and self.channel != "stable":
             raise ValidationError("Un GitHub Release se registra como stable.")
         if self.source == "github_actions":
@@ -66,7 +72,7 @@ class VersionCandidate:
 
 class ReleaseProvider(Protocol):
     def latest_stable(self, component: ComponentDescriptor) -> VersionCandidate | None:
-        """Devuelve el Release estable más reciente o None si no existe."""
+        """Devuelve el Release estable compatible más reciente o None si no existe."""
 
 
 class ActionsProvider(Protocol):
@@ -130,7 +136,7 @@ class VersionResolver:
     def _actions_not_expired(candidate: VersionCandidate) -> bool:
         try:
             expiry = datetime.fromisoformat(candidate.expires_at.replace("Z", "+00:00"))
-        except (TypeError, ValueError):
+        except (AttributeError, TypeError, ValueError):
             raise ValidationError("La fecha de expiración del artefacto Actions no es válida.")
         if expiry.tzinfo is None:
             expiry = expiry.replace(tzinfo=timezone.utc)
