@@ -51,7 +51,7 @@ class InstallationConfiguratorTests(unittest.TestCase):
 
     def test_new_installation_targets_current_bento_path(self):
         result = InstallationConfigurator().configure("automatic", self.root, self.games)
-        expected = self.root / "1-FRONTEND" / "frontend" / "config.json"
+        expected = self.root / "1-FRONTEND" / "resources" / "frontend" / "config.json"
         self.assertEqual(result["frontend_config"], str(expected.resolve()))
         self.assertTrue(expected.is_file())
 
