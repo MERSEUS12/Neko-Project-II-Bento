@@ -32,7 +32,7 @@ jobs:
       - name: Configure CMake
         shell: pwsh
         run: |
-          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DWEBVIEW2_ROOT=$env:WEBVIEW2_ROOT"
+          cmake -S 4-OVERLAY -B build -G "Visual Studio 17 2022" -A x64 "-DWEBVIEW2_ROOT=$env:WEBVIEW2_ROOT"
 
       - name: Build Release x64
         run: cmake --build build --config Release --parallel
