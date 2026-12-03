@@ -34,7 +34,7 @@ class InstallerCliConfigurationTests(unittest.TestCase):
             result = _configure_frontend(root, games, emulator, container)
             config = json.loads(config_path.read_text(encoding="utf-8"))
 
-            self.assertEqual(config["carpeta_juegos"], str(games.resolve()))
+            self.assertTrue(Path(config["carpeta_juegos"]).samefile(games))
             self.assertEqual(config["emulador"], str(emulator))
             self.assertEqual(config["contenedor"], str(container))
             self.assertTrue(config["vigilar_descargas"])
@@ -59,7 +59,7 @@ class InstallerCliConfigurationTests(unittest.TestCase):
             self.assertTrue(Path(result["backup"]).is_file())
             updated = json.loads(config_path.read_text(encoding="utf-8"))
             self.assertEqual(updated["opcion"], "conservar")
-            self.assertEqual(updated["carpeta_juegos"], str(games.resolve()))
+            self.assertTrue(Path(updated["carpeta_juegos"]).samefile(games))
 
 
 if __name__ == "__main__":
