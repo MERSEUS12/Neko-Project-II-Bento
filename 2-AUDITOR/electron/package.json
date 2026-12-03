@@ -1,0 +1,15 @@
+{
+  "name": "neko-bento-auditor",
+  "productName": "Neko Project II Bento Auditor",
+  "version": "1.0.0",
+  "description": "Interfaz de instalación y configuración de Neko Project II Bento",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "package:win": "electron-packager . --platform=win32 --arch=x64 --out=dist --overwrite --asar"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-packager": "^20.3.1"
+  }
+}
