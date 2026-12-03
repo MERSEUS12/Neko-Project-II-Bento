@@ -1,0 +1,94 @@
+name: Build Frontend Windows x64
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "1-FRONTEND/**"
+      - ".github/workflows/build-frontend-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: frontend-windows-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test and package NEC PC-98 Frontend
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: 1-FRONTEND/electron/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: "x64"
+
+      - name: Validate Electron and embedded Python
+        shell: pwsh
+        run: |
+          node --check 1-FRONTEND/electron/main.js
+          node --check 1-FRONTEND/electron/preload.js
+          @'
+          from pathlib import Path
+          launcher = Path("1-FRONTEND/frontend/iniciar_pc98.bat")
+          source = launcher.read_text(encoding="utf-8")
+          compile("\n".join(source.splitlines()[1:]), str(launcher), "exec")
+          print("Embedded Python syntax is valid.")
+          '@ | python -
+
+      - name: Run frontend runtime regression tests
+        shell: pwsh
+        run: python -m unittest discover -s 1-FRONTEND/tests -v
+
+      - name: Install Electron dependencies
+        working-directory: 1-FRONTEND/electron
+        run: npm ci
+
+      - name: Package Windows x64 application
+        working-directory: 1-FRONTEND/electron
+        shell: pwsh
+        run: |
+          npx electron-packager . --platform=win32 --arch=x64 --icon=icono.ico --out=dist --overwrite --extra-resource=../frontend
+          $app = Get-ChildItem dist -Directory | Select-Object -First 1
+          if (-not $app) { throw "Electron Packager did not create an application directory." }
+          $exe = Join-Path $app.FullName "NEC PC-98 Emulador.exe"
+          $backend = Join-Path $app.FullName "resources/frontend/iniciar_pc98.bat"
+          if (-not (Test-Path $exe)) { throw "Frontend executable is missing: $exe" }
+          if (-not (Test-Path $backend)) { throw "Packaged backend is missing: $backend" }
+          $zip = Join-Path $env:GITHUB_WORKSPACE "frontend-windows-x64.zip"
+          Compress-Archive -Path (Join-Path $app.FullName "*") -DestinationPath $zip -Force
+          if ((Get-Item $zip).Length -le 0) { throw "Frontend ZIP is empty." }
+          Write-Host "Verified executable: $exe"
+          Write-Host "Verified backend: $backend"
+
+      - name: Upload Windows x64 package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Frontend-windows-x64
+          path: frontend-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish Frontend Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: frontend-v1.0.0-\${{ github.run_number }}
+          name: "Neko Project II Bento — Frontend v1.0.0 (build \${{ github.run_number }})"
+          target_commitish: \${{ github.sha }}
+          files: frontend-windows-x64.zip
+          generate_release_notes: true
+          make_latest: false
