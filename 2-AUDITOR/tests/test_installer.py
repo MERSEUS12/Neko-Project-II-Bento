@@ -1,4 +1,5 @@
 """Pruebas del instalador transaccional de componentes Bento."""
+import hashlib
 import tempfile
 import unittest
 import zipfile
@@ -9,13 +10,13 @@ from core.versioning import VersionCandidate
 from engine.errors import ValidationError
 
 
-def candidate(component):
+def candidate(component, archive):
     return VersionCandidate(
         component_id=component, version="1.0.0", channel="stable",
         source="github_releases", repository="MERSEUS12/Neko-Project-II-Bento",
         asset_name=f"{component}.zip",
         download_url="https://github.com/example/release/component.zip",
-        sha256="a" * 64,
+        sha256=hashlib.sha256(Path(archive).read_bytes()).hexdigest(),
     )
 
 
@@ -56,7 +57,7 @@ class InstallerTests(unittest.TestCase):
         }
         for component, folder in destinations.items():
             archive = self.archive(component, self.valid_entries(component))
-            result = self.installer.install(candidate(component), archive, self.root)
+            result = self.installer.install(candidate(component, archive), archive, self.root)
             self.assertEqual(Path(result["target"]), self.root / folder)
             self.assertTrue((self.root / folder).is_dir())
 
@@ -66,7 +67,7 @@ class InstallerTests(unittest.TestCase):
         (target / "keep.ini").write_text("user config", encoding="utf-8")
         archive = self.archive("emulator", self.valid_entries("emulator"))
         with self.assertRaises(FileExistsError):
-            self.installer.install(candidate("emulator"), archive, self.root)
+            self.installer.install(candidate("emulator", archive), archive, self.root)
         self.assertEqual((target / "keep.ini").read_text(encoding="utf-8"), "user config")
 
     def test_update_keeps_previous_version_backup_and_ini(self):
@@ -90,7 +91,7 @@ class InstallerTests(unittest.TestCase):
         games.mkdir()
         try:
             archive = self.archive("frontend", self.valid_entries("frontend"))
-            self.installer.install(candidate("frontend"), archive, self.root,
+            self.installer.install(candidate("frontend", archive), archive, self.root,
                                    games_path=games, overwrite=True)
             self.assertIn("Z:/ROMs", (target / "resources/frontend/config.json").read_text(encoding="utf-8"))
             self.assertTrue(games.is_dir())
@@ -110,7 +111,7 @@ class InstallerTests(unittest.TestCase):
     def test_rejects_wrong_package_for_component(self):
         archive = self.archive("container", {"random.txt": b"no"})
         with self.assertRaises(ValidationError):
-            self.installer.inspect(candidate("container"), archive)
+            self.installer.inspect(candidate("container", archive), archive)
 
 
 if __name__ == "__main__":
