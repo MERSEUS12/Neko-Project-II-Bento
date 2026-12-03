@@ -6,7 +6,7 @@ function refresh() {
   $("form-title").textContent = mode === "automatic" ? "Instalación automática" : "Instalación manual";
   $("manual-fields").classList.toggle("hidden", mode !== "manual");
   $("continue").textContent = mode === "automatic" ? "GUARDAR CONFIGURACIÓN  →" : "GUARDAR CONFIGURACIÓN  →";
-  const ready = !!values.root && !!values.games && (mode !== "manual" || (!!values.exe && !!values.ini));
+  const anyComponent = ["frontend", "emulator", "container"].some(id => $(id).checked);\n  const ready = !!values.root && !!values.games && (mode !== "manual" || (!!values.exe && !!values.ini && anyComponent));
   $("continue").disabled = !ready;
   message(ready ? "Rutas seleccionadas. Puedes guardar la configuración." : "Completa las rutas requeridas para continuar.");
 }
