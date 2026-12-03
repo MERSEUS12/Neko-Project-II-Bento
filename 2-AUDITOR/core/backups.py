@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import tempfile
 import zipfile
 from datetime import datetime, timezone
@@ -211,3 +212,110 @@ class BackupManager:
                 return manifest
         except (OSError, zipfile.BadZipFile, KeyError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ValidationError(f"No se pudo validar el respaldo: {exc}") from exc
+
+    def restore(
+        self,
+        archive_path: str | Path,
+        root: str | Path,
+        *,
+        overwrite: bool = False,
+        games_path: str | Path | None = None,
+        context=None,
+    ) -> tuple[Path, ...]:
+        """Restaura solo archivos enumerados; nunca elimina archivos desconocidos.
+
+        Sobrescribir archivos existentes requiere overwrite=True, que debe
+        proceder de una confirmación explícita de la interfaz.
+        """
+        root_path = Path(root).expanduser().resolve()
+        if not root_path.is_dir():
+            raise ValidationError("La raíz de instalación no existe o no es una carpeta.")
+        manifest = self.inspect(archive_path)
+        games = Path(games_path).expanduser().resolve() if games_path else None
+
+        with zipfile.ZipFile(archive_path, "r") as bundle, tempfile.TemporaryDirectory(
+            prefix=".bento-restore-", dir=root_path
+        ) as temp_name:
+            temp_root = Path(temp_name)
+            staged_root = temp_root / "staged"
+            rollback_root = temp_root / "rollback"
+            plans = []
+
+            # Prevalidar todas las rutas antes de tocar la instalación.
+            for entry in manifest["entries"]:
+                if context is not None:
+                    context.check_cancel()
+                relative = PurePosixPath(entry["path"])
+                target = root_path.joinpath(*relative.parts)
+                resolved = target.resolve(strict=False)
+                if not _inside(resolved, root_path):
+                    raise ValidationError(f"Ruta de restauración fuera de la instalación: {entry['path']}")
+                if games is not None and (resolved == games or _inside(resolved, games)):
+                    raise ValidationError("El respaldo intenta modificar la biblioteca de juegos.")
+                current = root_path
+                for part in relative.parts:
+                    current = current / part
+                    if current.is_symlink():
+                        raise ValidationError(f"No se restaura a través de enlaces simbólicos: {current}")
+                if target.exists() and not target.is_file():
+                    raise ValidationError(f"El destino no es un archivo regular: {target}")
+                if target.exists() and not overwrite:
+                    raise FileExistsError(
+                        f"El archivo ya existe; se requiere confirmación para sobrescribir: {target}"
+                    )
+
+                staged = staged_root.joinpath(*relative.parts)
+                staged.parent.mkdir(parents=True, exist_ok=True)
+                data = bundle.read(entry["path"])
+                staged.write_bytes(data)
+                if _sha256(staged) != entry["sha256"]:
+                    raise ValidationError(f"Falló la verificación al preparar: {entry['path']}")
+                rollback = rollback_root.joinpath(*relative.parts)
+                if target.exists():
+                    rollback.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(target, rollback)
+                plans.append((target, staged, rollback if target.exists() else None))
+
+            applied = []
+            created_dirs = set()
+            try:
+                for target, staged, rollback in plans:
+                    if context is not None:
+                        context.check_cancel()
+                    missing = []
+                    parent = target.parent
+                    while not parent.exists() and _inside(parent, root_path):
+                        missing.append(parent)
+                        parent = parent.parent
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    created_dirs.update(missing)
+                    os.replace(staged, target)
+                    applied.append((target, rollback))
+                    if context is not None:
+                        context.step(f"Restaurando {target.relative_to(root_path).as_posix()}")
+            except Exception:
+                # Revertir únicamente los archivos tocados por esta operación.
+                for target, rollback in reversed(applied):
+                    try:
+                        if rollback is not None and rollback.is_file():
+                            os.replace(rollback, target)
+                        else:
+                            target.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                for directory in sorted(created_dirs, key=lambda item: len(item.parts), reverse=True):
+                    try:
+                        directory.rmdir()
+                    except OSError:
+                        pass
+                raise
+
+        restored = tuple(item[0] for item in plans)
+        if context is not None:
+            context.log(
+                "Restaurar respaldo",
+                "Recuperación solicitada explícitamente",
+                revert="Crear un nuevo respaldo antes de otra modificación; no se eliminaron archivos desconocidos.",
+                details={"archive": str(archive_path), "files": len(restored), "overwrote": overwrite},
+            )
+        return restored
