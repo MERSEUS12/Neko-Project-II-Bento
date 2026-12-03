@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEKO PROJECT II BENTO — Auditor</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="brand">
+      <div class="brand-mark">N<span>Ⅱ</span></div>
+      <div><p class="eyebrow">ASISTENTE DE INSTALACIÓN</p><h1>NEKO PROJECT II <em>BENTO</em></h1><p class="subtitle">Auditor · Configuración y mantenimiento</p></div>
+      <div class="status"><i></i> LISTO PARA CONFIGURAR</div>
+    </header>
+    <section id="welcome" class="welcome">
+      <p class="eyebrow green">BIENVENIDO</p>
+      <h2>Preparemos tu entorno PC-98</h2>
+      <p>Elige cómo quieres configurar Neko Project II Bento. Tu biblioteca de juegos permanecerá en su ubicación actual.</p>
+      <div class="mode-grid">
+        <button class="mode-card selected" data-mode="automatic">
+          <span class="recommended">RECOMENDADO</span><span class="mode-icon">✦</span>
+          <strong>Instalación automática</strong>
+          <span>El Auditor detectará los componentes y preparará la instalación por ti.</span>
+          <b>CONFIGURAR AUTOMÁTICAMENTE <span>→</span></b>
+        </button>
+        <button class="mode-card" data-mode="manual">
+          <span class="mode-icon">⚙</span>
+          <strong>Instalación manual</strong>
+          <span>Selecciona las rutas y los componentes que deseas administrar.</span>
+          <b>CONFIGURAR MANUALMENTE <span>→</span></b>
+        </button>
+      </div>
+    </section>
+    <section class="workspace">
+      <div class="section-head"><div><p class="eyebrow green">CONFIGURACIÓN</p><h2 id="form-title">Instalación automática</h2></div><span class="step">PASO 01 / 02</span></div>
+      <div class="field">
+        <label for="root">CARPETA RAÍZ · NEKO PROJECT II BENTO</label>
+        <div class="path-row"><input id="root" readonly placeholder="Selecciona dónde instalar Bento"><button class="browse" data-pick="root">EXAMINAR</button></div>
+      </div>
+      <div class="field">
+        <label for="games">BIBLIOTECA DE JUEGOS · SE CONSERVA EN SU UBICACIÓN</label>
+        <div class="path-row"><input id="games" readonly placeholder="Selecciona tu carpeta de juegos"><button class="browse" data-pick="games">EXAMINAR</button></div>
+      </div>
+      <div id="manual-fields" class="manual-fields hidden">
+        <div class="field"><label>EJECUTABLE DEL EMULADOR · EXE</label><div class="path-row"><input id="exe" readonly placeholder="Selecciona NP2kai.exe"><button class="browse" data-pick="exe">EXAMINAR</button></div></div>
+        <div class="field"><label>CONFIGURACIÓN DEL EMULADOR · INI</label><div class="path-row"><input id="ini" readonly placeholder="Selecciona el archivo INI"><button class="browse" data-pick="ini">EXAMINAR</button></div></div>
+        <div class="component-list">
+          <p class="eyebrow green">COMPONENTES A ADMINISTRAR</p>
+          <label><input type="checkbox" id="frontend" checked> Frontend</label>
+          <label><input type="checkbox" id="emulator" checked> Emulador Neko Project II</label>
+          <label><input type="checkbox" id="container" checked> Contenedor GamingOverlayHost</label>
+        </div>
+      </div>
+      <div class="note"><span>i</span><p>Los efectos CRT ya están incluidos en el paquete base. No necesitas descargarlos por separado.</p></div>
+      <div class="actions"><span id="message" role="status">Selecciona las carpetas para continuar.</span><button id="continue" disabled>GUARDAR CONFIGURACIÓN <span>→</span></button></div>
+    </section>
+    <footer><span>NEKO PROJECT II BENTO</span><span>AUDITOR · WINDOWS x64</span></footer>
+  </main>
+  <script src="renderer.js"></script>
+</body>
+</html>
