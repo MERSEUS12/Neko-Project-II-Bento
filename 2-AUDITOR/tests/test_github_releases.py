@@ -74,6 +74,13 @@ class ReleaseProviderTests(unittest.TestCase):
         )
         self.assertTrue(all(item.repository == REPOSITORY for item in registry.list()))
 
+    def test_default_registry_is_constructed_with_all_component_ids(self):
+        registry = default_component_registry()
+        self.assertEqual(
+            {item.id for item in registry.list()},
+            {"frontend", "emulator", "container"},
+        )
+
     def test_selects_newest_published_stable_release_and_digest(self):
         candidate = self.provider().latest_stable(default_component_registry().require("emulator"))
         self.assertEqual(candidate.version, "v0.86.0.22-2")
