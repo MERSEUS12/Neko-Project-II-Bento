@@ -601,6 +601,19 @@ fetch("/api/games").then(r=>r.ok?r.json():Promise.reject()).then(j=>{API=true;po
 '''
 
 BASE = os.path.dirname(os.path.abspath(__file__))
+APP_DATA_DIR = os.path.abspath(os.environ.get("PC98_DATA_DIR") or os.path.join(
+    os.environ.get("APPDATA") or os.path.expanduser("~"), "NEC PC-98 Emulador"))
+os.makedirs(APP_DATA_DIR, exist_ok=True)
+
+def _migrate_legacy_file(source, destination):
+    """Copia datos antiguos al perfil del usuario sin sobrescribir los nuevos."""
+    if os.path.isfile(source) and not os.path.exists(destination):
+        try:
+            os.makedirs(os.path.dirname(destination), exist_ok=True)
+            shutil.copy2(source, destination)
+        except OSError:
+            pass
+
 OVERLAY_ROUTES = {
     "/overlay": ("index.html", "text/html; charset=utf-8"),
     "/overlay/": ("index.html", "text/html; charset=utf-8"),
@@ -608,9 +621,9 @@ OVERLAY_ROUTES = {
     "/overlay/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/overlay/app.js": ("app.js", "application/javascript; charset=utf-8"),
 }
-FPS_STATS_PATH = os.path.abspath(os.path.join(BASE, "runtime", "np2-fps.json"))
+FPS_STATS_PATH = os.path.join(APP_DATA_DIR, "runtime", "np2-fps.json")
 CFG_PATH = os.path.join(BASE, "config.json")
-DB_PATH = os.path.join(BASE, "datos.json")
+DB_PATH = os.path.join(APP_DATA_DIR, "datos.json")
 EXT = {".hdi", ".nhd", ".thd", ".fdi", ".d88", ".88d", ".hdm", ".nfd", ".xdf",
        ".dup", ".tfd", ".d98", ".98d", ".hdd", ".fdd"}
 IMG = (".png", ".jpg", ".jpeg", ".webp")
@@ -618,7 +631,10 @@ LOCK = threading.Lock()
 CRT_CONTROL_LOCK = threading.Lock()
 COVERS = {}
 
-CRT_CONTROL_PATH = os.path.join(BASE, "crt_control.json")
+CRT_CONTROL_PATH = os.path.join(APP_DATA_DIR, "crt_control.json")
+_migrate_legacy_file(os.path.join(BASE, "datos.json"), DB_PATH)
+_migrate_legacy_file(os.path.join(BASE, "crt_control.json"), CRT_CONTROL_PATH)
+_migrate_legacy_file(os.path.join(BASE, "runtime", "np2-fps.json"), FPS_STATS_PATH)
 ACTIVE_GAME_ID = ""
 CRT_DEFAULTS = {
     "enabled": True, "scanEnabled": True, "scan": 28,
@@ -2417,13 +2433,32 @@ class H(BaseHTTPRequestHandler):
         self.send(404, {"error": "no encontrado"})
 
 
+def create_local_server(handler, requested_port):
+    """Intenta el puerto configurado y continúa si Windows lo tiene bloqueado."""
+    candidates = [requested_port] + list(range(requested_port + 1, requested_port + 21))
+    last_error = None
+    for candidate in candidates:
+        try:
+            return ThreadingHTTPServer(("127.0.0.1", candidate), handler), candidate
+        except OSError as exc:
+            last_error = exc
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    return server, int(server.server_address[1])
+
+
 if __name__ == "__main__":
     c = config()
-    PORT = int(os.environ.get("PC98_PORT") or c.get("puerto", 8098))
+    requested_port = int(os.environ.get("PC98_PORT") or c.get("puerto", 8098))
+    if os.environ.get("PC98_PORT"):
+        PORT = requested_port
+        srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
+    else:
+        srv, PORT = create_local_server(H, requested_port)
+    if PORT != requested_port:
+        print(f"Puerto {requested_port} no disponible; se utilizará {PORT}.")
     print("Emulador :", c.get("emulador") or "(NO configurado: edita config.json)")
     print("Juegos   :", games_dir(c))
     print(f"Interfaz : http://127.0.0.1:{PORT}  (Ctrl+C para cerrar)")
-    srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
     if c.get("caratulas_automaticas", True):
         cover_job(False)
     if c.get("vigilar_descargas", True):
