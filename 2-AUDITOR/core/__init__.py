@@ -6,7 +6,7 @@ la coordinación de operaciones, el diagnóstico y la resolución de versiones.
 from .registry import ComponentDescriptor, ComponentRegistry
 from .state import InstallationState
 from .operations import OperationManager
-from .diagnostics import DiagnosticManager
+from .diagnostics import DiagnosticManager\nfrom .github_releases import GitHubReleaseProvider, NoActionsProvider, default_component_registry
 from .configuration import InstallationConfigurator
 from .backups import BackupManager
 from .repairs import RepairManager, RepairResult, RestorePlan
@@ -24,7 +24,7 @@ __all__ = [
     "ComponentRegistry",
     "InstallationState",
     "OperationManager",
-    "DiagnosticManager",
+    "DiagnosticManager",\n    "GitHubReleaseProvider",\n    "NoActionsProvider",\n    "default_component_registry",
     "InstallationConfigurator",
     "BackupManager",
     "RepairManager",
