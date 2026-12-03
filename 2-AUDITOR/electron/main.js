@@ -51,10 +51,14 @@ ipcMain.handle("auditor:save-library", async (_event, payload) => {
     if (!config || Array.isArray(config) || typeof config !== "object") throw new Error("config.json debe contener un objeto JSON.");
   }
   config.carpeta_juegos = games;
-  if (payload.mode === "manual" && payload.exe) {
-    const exe = path.resolve(payload.exe);
-    if (!fs.existsSync(exe) || !fs.statSync(exe).isFile() || path.extname(exe).toLowerCase() !== ".exe") throw new Error("El EXE seleccionado no es válido.");
-    config.emulador = exe;
+  let exePath = null;
+  let iniPath = null;
+  if (payload.mode === "manual") {
+    exePath = path.resolve(String(payload.exe || ""));
+    iniPath = path.resolve(String(payload.ini || ""));
+    if (!fs.existsSync(exePath) || !fs.statSync(exePath).isFile() || path.extname(exePath).toLowerCase() !== ".exe") throw new Error("El EXE seleccionado no es válido.");
+    if (!fs.existsSync(iniPath) || !fs.statSync(iniPath).isFile() || path.extname(iniPath).toLowerCase() !== ".ini") throw new Error("El INI seleccionado no es válido.");
+    config.emulador = exePath;
   }
   fs.mkdirSync(path.dirname(configPath), { recursive: true });
   let backupPath = null;
@@ -71,5 +75,46 @@ ipcMain.handle("auditor:save-library", async (_event, payload) => {
     try { fs.rmSync(tempPath, { force: true }); } catch (_) {}
     throw new Error("No se pudo guardar config.json: " + error.message);
   }
-  return { configPath, gamesPath: games, backupPath };
+
+  const installationPath = path.join(root, "installation.json");
+  let installation = {};
+  if (fs.existsSync(installationPath)) {
+    try { installation = JSON.parse(fs.readFileSync(installationPath, "utf8").replace(/^\\uFEFF/, "")); }
+    catch (_) { throw new Error("installation.json existente no es válido; no se modificó."); }
+    if (!installation || Array.isArray(installation) || typeof installation !== "object") throw new Error("installation.json debe contener un objeto JSON.");
+  }
+  const frontendEntry = [
+    path.join(root, "1-FRONTEND", "frontend", "iniciar_pc98.bat"),
+    path.join(root, "1-FRONTED", "iniciar_pc98.bat")
+  ].find(p => fs.existsSync(p)) || path.join(root, "1-FRONTEND", "frontend", "iniciar_pc98.bat");
+  const selected = Array.isArray(payload.selectedComponents)
+    ? payload.selectedComponents.filter(id => ["frontend", "emulator", "container"].includes(id)) : [];
+  installation.schema_version = 1;
+  installation.root = root;
+  installation.games_path = games;
+  if (exePath) installation.emulator_executable = exePath;
+  installation.frontend_entry = frontendEntry;
+  installation.layout = fs.existsSync(path.join(root, "1-FRONTED")) && !fs.existsSync(path.join(root, "1-FRONTEND")) ? "legacy" : "bento";
+  installation.preferences = Object.assign({}, installation.preferences || {}, {
+    setup_mode: payload.mode,
+    emulator_ini: iniPath,
+    selected_components: selected
+  });
+  installation.created_at = installation.created_at || new Date().toISOString();
+  installation.updated_at = new Date().toISOString();
+  let installationBackup = null;
+  if (fs.existsSync(installationPath)) {
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    installationBackup = installationPath + ".bak-" + stamp;
+    fs.copyFileSync(installationPath, installationBackup);
+  }
+  const installationTemp = installationPath + ".tmp";
+  try {
+    fs.writeFileSync(installationTemp, JSON.stringify(installation, null, 2) + "\n", "utf8");
+    fs.renameSync(installationTemp, installationPath);
+  } catch (error) {
+    try { fs.rmSync(installationTemp, { force: true }); } catch (_) {}
+    throw new Error("No se pudo guardar installation.json: " + error.message);
+  }
+  return { configPath, gamesPath: games, backupPath, installationPath, installationBackup, selectedComponents: selected };
 });
