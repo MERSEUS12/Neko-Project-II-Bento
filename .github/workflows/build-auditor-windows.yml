@@ -119,7 +119,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: auditor-build-${{ github.run_number }}
-          name: "Neko Project II Bento Auditor — Windows x64 (build ${{ github.run_number }})"
+          name: "Neko Project II Bento Auditor"
           target_commitish: ${{ github.sha }}
           files: |
             Auditor-Windows-x64.zip
@@ -128,7 +128,7 @@ jobs:
             Distribución independiente de **Neko Project II Bento Auditor** para Windows x64.
 
             Incluye la interfaz gráfica de Auditor y su ejecutable auxiliar integrado.
-            No incluye Frontend, NP2kai ni GamingOverlayHost.
+            No incluye Frontend, NP2kai ni GamingOverlayHost: esos componentes se publican en Releases independientes del mismo repositorio para que Auditor pueda localizarlos e instalarlos.
 
             El archivo SHA256SUMS.txt permite verificar la integridad del paquete.
             Identificador de compilación: ${{ github.run_number }}
