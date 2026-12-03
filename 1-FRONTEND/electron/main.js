@@ -99,35 +99,61 @@ function findPython() {
 }
 
 async function ensureBackend() {
-  if (await portOpen(PORT)) return;          // ya hay servidor en el puerto preferido
-  PORT = await findAvailablePort(PORT);
-  URL_BASE = "http://127.0.0.1:" + PORT;
-  if (!fs.existsSync(BAT)) throw new Error("No se encuentra:\n" + BAT);
+  if (!fs.existsSync(BAT)) throw new Error("No se encuentra:\\n" + BAT);
   const py = findPython();
   if (!py) {
     throw new Error(
-      "No se encontro Python 3.\n\n" +
-      "1. Instala Python desde https://www/python.org/downloads/\n" +
-      "2. Marca \"Add python.exe to PATH\" durante la instalacion."
+      "No se encontro Python 3.\\n\\n" +
+      "1. Instala Python desde https://www.python.org/downloads/\\n" +
+      "2. Marca \\"Add python.exe to PATH\\" durante la instalacion."
     );
   }
-  // Mismo codigo que el .bat, sin ventana de consola y sin abrir el navegador.
-  child = spawn(py, ["-x", BAT], {
+
+  // El backend es quien reserva el socket. Así no existe una carrera entre
+  // comprobar un puerto libre y arrancar Python; además comunica el puerto real.
+  const requestedPort = Number(process.env.PC98_PORT || 8098);
+  let output = "";
+  let startupError = "";
+  let effectivePort = null;
+  let processExited = false;
+  child = spawn(py, ["-u", "-x", BAT], {
     cwd: FRONTEND_DIR,
     env: Object.assign({}, process.env, {
       PC98_NO_BROWSER: "1",
-      PC98_PORT: String(PORT),
+      PC98_PORT: String(requestedPort),
       PC98_DATA_DIR: app.getPath("userData"),
     }),
     windowsHide: true,
-    stdio: "ignore",
+    stdio: ["ignore", "pipe", "pipe"],
   });
-  child.on("error", () => { child = null; });
-  for (let i = 0; i < 100; i++) {           // espera maxima ~20 s
-    if (await portOpen()) return;
+  child.stdout.on("data", chunk => {
+    output += chunk.toString("utf8");
+    const match = output.match(/PC98_PORT_READY=(\\d+)/);
+    if (match) effectivePort = Number(match[1]);
+    if (output.length > 12000) output = output.slice(-6000);
+  });
+  child.stderr.on("data", chunk => {
+    startupError += chunk.toString("utf8");
+    if (startupError.length > 12000) startupError = startupError.slice(-6000);
+  });
+  child.on("error", error => { startupError += error.message; processExited = true; });
+  child.on("exit", code => { processExited = true; if (code) startupError += "\\nEl backend terminó con código " + code; });
+
+  for (let i = 0; i < 150; i++) {
+    if (effectivePort !== null) {
+      PORT = effectivePort;
+      URL_BASE = "http://127.0.0.1:" + PORT;
+      if (await portOpen(PORT)) return;
+    }
+    if (processExited) break;
     await sleep(200);
   }
-  throw new Error("El backend no arranco en " + URL_BASE);
+  const detail = startupError.trim() || output.trim();
+  throw new Error(
+    "El backend no pudo iniciar. Se intentó reservar el puerto " + requestedPort +
+    " y el backend no confirmó un puerto activo." +
+    (detail ? "\\n\\nDiagnóstico:\\n" + detail : "")
+  );
 }
 
 function createWindow() {
