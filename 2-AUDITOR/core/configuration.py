@@ -21,14 +21,21 @@ class InstallationConfigurator:
         root_path = Path(root).expanduser().resolve()
         if not root_path.is_dir():
             raise ValidationError("La carpeta raíz de Bento no existe.")
+        packaged = root_path / "1-FRONTEND" / "resources" / "frontend"
+        source = root_path / "1-FRONTEND" / "frontend"
+        legacy = root_path / "1-FRONTED"
+        if (packaged / "iniciar_pc98.bat").is_file() or packaged.is_dir():
+            return packaged / "config.json"
+        if (source / "iniciar_pc98.bat").is_file() or source.is_dir():
+            return source / "config.json"
+        if legacy.is_dir():
+            return legacy / "config.json"
+        # El Release estable de Frontend es una aplicación Electron empaquetada.
         candidates = (
+            root_path / "1-FRONTEND" / "resources" / "frontend" / "config.json",
             root_path / "1-FRONTEND" / "frontend" / "config.json",
             root_path / "1-FRONTED" / "config.json",
         )
-        for candidate in candidates:
-            if candidate.parent.is_dir() or candidate.exists():
-                return candidate
-        # Instalación nueva: estructura principal del monorepo.
         return candidates[0]
 
     def configure(
