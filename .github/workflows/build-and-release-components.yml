@@ -3,6 +3,8 @@ name: Build and release Bento components
 on:
   push:
     branches: [main]
+    paths:
+      - "3-EMULATOR/**"
   workflow_dispatch:
     inputs:
       component:
