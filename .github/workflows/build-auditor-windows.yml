@@ -7,9 +7,15 @@ on:
       - "2-AUDITOR/**"
       - ".github/workflows/build-auditor-windows.yml"
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publicar Auditor como el Release más reciente de GitHub"
+        required: true
+        type: boolean
+        default: true
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: auditor-windows-${{ github.ref }}
@@ -85,12 +91,46 @@ jobs:
           if ((Get-Item -LiteralPath $worker).Length -le 0) { throw "The bundled installer worker is empty." }
           Write-Host "Verified bundled installer worker: $worker"
 
+      - name: Create downloadable Auditor release package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $app = Join-Path $env:GITHUB_WORKSPACE "2-AUDITOR/electron/dist/Neko Project II Bento Auditor-win32-x64"
+          $zip = Join-Path $env:GITHUB_WORKSPACE "Auditor-Windows-x64.zip"
+          if (-not (Test-Path -LiteralPath $app -PathType Container)) { throw "Packaged Auditor application directory is missing." }
+          Compress-Archive -Path (Join-Path $app "*") -DestinationPath $zip -Force
+          if ((Get-Item -LiteralPath $zip).Length -le 0) { throw "Auditor release ZIP is empty." }
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "SHA256  Auditor-Windows-x64.zip  $hash" | Set-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "SHA256SUMS.txt") -Encoding ascii
+          Write-Host "Auditor package SHA256: $hash"
+
       - name: Upload Windows x64 Auditor package
         uses: actions/upload-artifact@v4
         with:
-          name: Auditor-GUI-windows-x64
+          name: Auditor-Windows-x64
           path: |
-            2-AUDITOR/dist/Auditor.exe
-            2-AUDITOR/electron/dist/Neko Project II Bento Auditor-win32-x64/
+            Auditor-Windows-x64.zip
+            SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish Auditor as the latest GitHub Release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: auditor-build-${{ github.run_number }}
+          name: "Neko Project II Bento Auditor — Windows x64 (build ${{ github.run_number }})"
+          target_commitish: ${{ github.sha }}
+          files: |
+            Auditor-Windows-x64.zip
+            SHA256SUMS.txt
+          body: |
+            Distribución independiente de **Neko Project II Bento Auditor** para Windows x64.
+
+            Incluye la interfaz gráfica de Auditor y su ejecutable auxiliar integrado.
+            No incluye Frontend, NP2kai ni GamingOverlayHost.
+
+            El archivo SHA256SUMS.txt permite verificar la integridad del paquete.
+            Identificador de compilación: ${{ github.run_number }}
+          generate_release_notes: true
+          make_latest: true
