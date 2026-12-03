@@ -14,7 +14,7 @@ function refresh() {
   $("form-title").textContent = mode === "automatic" ? "Instalación automática" : "Instalación manual";
   $("manual-fields").classList.toggle("hidden", mode !== "manual");
   $("continue").disabled = !isReady();
-  message(isReady() ? "Rutas seleccionadas. Puedes guardar la configuración." : "Completa las rutas requeridas para continuar.");
+  message(isReady() ? "Rutas seleccionadas. Puedes iniciar la instalación." : "Completa las rutas requeridas para continuar.");
 }
 document.querySelectorAll(".mode-card").forEach(card => card.addEventListener("click", () => {
   mode = card.dataset.mode;
@@ -44,7 +44,7 @@ window.auditor.onInstallProgress(progress => {
 
 $("continue").addEventListener("click", async () => {
   $("continue").disabled = true;
-  message("Guardando las rutas y verificando la configuración…");
+  message("Validando las rutas y los permisos de instalación…");
   try {
     const selectedComponents = mode === "automatic"
       ? ["frontend", "emulator", "container"]
@@ -53,7 +53,7 @@ $("continue").addEventListener("click", async () => {
       mode, root: values.root, games: values.games, exe: values.exe, ini: values.ini,
       selectedComponents
     });
-    message("Configuración guardada. Preparando la instalación de los componentes…");
+    message("Rutas verificadas. Preparando la instalación de los componentes…");
     const result = await window.auditor.installComponents({
       mode, root: values.root, games: values.games, exe: values.exe, ini: values.ini,
       selectedComponents
@@ -61,7 +61,7 @@ $("continue").addEventListener("click", async () => {
     const installed = (result.components || []).map(item => item.component + " " + item.version).join(" · ");
     message("Instalación completada: " + installed +
       (result.frontend_config ? " · Biblioteca configurada." : "") +
-      (configuration.backupPath || configuration.installationBackup || result.installation_backup ? " · Respaldo de configuración creado." : "") +
+      (result.installation_backup || (result.frontend_config && result.frontend_config.backup) ? " · Respaldo de configuración creado." : "") +
       ((result.warnings || []).length ? " Aviso: " + result.warnings.join(" ") : ""));
   } catch (error) {
     message(error.message || String(error), true);
