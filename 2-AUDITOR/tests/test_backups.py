@@ -61,6 +61,62 @@ class BackupManagerTests(unittest.TestCase):
             item["path"] for item in self.manager.inspect(second)["entries"]
         })
 
+
+    def test_restore_to_empty_installation(self):
+        archive = self.manager.backup(self.root, ["frontend", "Emulador"])
+        target = Path(self.temp.name) / "restored"
+        target.mkdir()
+
+        restored = self.manager.restore(archive, target)
+
+        self.assertEqual(len(restored), 2)
+        self.assertEqual(
+            (target / "frontend" / "config.json").read_text(encoding="utf-8"),
+            '{"emulator":"Emulador/np21.exe"}',
+        )
+        self.assertEqual((target / "Emulador" / "np21.ini").read_text(encoding="utf-8"), "screen=1")
+
+    def test_restore_refuses_overwrite_without_explicit_approval(self):
+        archive = self.manager.backup(self.root, ["frontend"])
+        target = Path(self.temp.name) / "restored"
+        (target / "frontend").mkdir(parents=True)
+        existing = target / "frontend" / "config.json"
+        existing.write_text("keep-me", encoding="utf-8")
+
+        with self.assertRaises(FileExistsError):
+            self.manager.restore(archive, target)
+
+        self.assertEqual(existing.read_text(encoding="utf-8"), "keep-me")
+
+    def test_approved_restore_overwrites_only_listed_files(self):
+        archive = self.manager.backup(self.root, ["frontend"])
+        target = Path(self.temp.name) / "restored"
+        (target / "frontend").mkdir(parents=True)
+        existing = target / "frontend" / "config.json"
+        existing.write_text("old", encoding="utf-8")
+        unknown = target / "unknown-user-file.txt"
+        unknown.write_text("untouched", encoding="utf-8")
+
+        self.manager.restore(archive, target, overwrite=True)
+
+        self.assertEqual(
+            existing.read_text(encoding="utf-8"),
+            '{"emulator":"Emulador/np21.exe"}',
+        )
+        self.assertEqual(unknown.read_text(encoding="utf-8"), "untouched")
+
+    def test_restore_never_writes_into_games_library(self):
+        archive = self.manager.backup(self.root, ["frontend"])
+        target = Path(self.temp.name) / "restored"
+        target.mkdir()
+        with self.assertRaises(ValidationError):
+            self.manager.restore(
+                archive,
+                target,
+                games_path=target / "frontend",
+            )
+        self.assertFalse((target / "frontend").exists())
+
     def test_modified_archive_is_rejected(self):
         archive = self.manager.backup(self.root, ["frontend"])
         tampered = Path(self.temp.name) / "tampered.zip"
