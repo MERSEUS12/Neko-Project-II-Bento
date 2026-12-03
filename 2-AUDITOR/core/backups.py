@@ -158,6 +158,11 @@ class BackupManager:
                         context.step(f"Respaldando {relative}")
             os.replace(temp_path, archive)
             temp_path = None
+            try:
+                self.inspect(archive)
+            except Exception:
+                archive.unlink(missing_ok=True)
+                raise
             if context is not None:
                 context.log(
                     "Crear respaldo",
@@ -293,6 +298,8 @@ class BackupManager:
                     applied.append((target, rollback))
                     if context is not None:
                         context.step(f"Restaurando {target.relative_to(root_path).as_posix()}")
+                if context is not None:
+                    context.check_cancel()
             except Exception:
                 # Revertir únicamente los archivos tocados por esta operación.
                 for target, rollback in reversed(applied):
