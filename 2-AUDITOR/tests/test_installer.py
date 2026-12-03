@@ -14,7 +14,7 @@ def pe_stub():
     data = bytearray(0x44)
     data[:2] = b"MZ"
     data[0x3C:0x40] = (0x40).to_bytes(4, "little")
-    data[0x40:0x44] = b"PE\\0\\0"
+    data[0x40:0x44] = b"PE\0\0"
     return bytes(data)
 
 
