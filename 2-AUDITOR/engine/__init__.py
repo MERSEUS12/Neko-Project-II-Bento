@@ -1,11 +1,8 @@
-"""Motor de Auditor: estados, tareas, detección, manifiestos e historial.
+"""Motor de tareas, diagnóstico y configuración de Neko Project II Bento.
 
-Uso desde la UI (F2) o desde scripts:
+Uso desde la UI:
 
-    from engine import recognize_installation, Task, TaskState
-
-    diag = recognize_installation(Path("E:\\...\\Neko-Project-II-Bento"))
-    print(diag.status, diag.recognized, diag.games_path)
+    from engine import recognize_installation, configure_games_library
 """
 from .errors import (
     AuditorError,
@@ -29,6 +26,7 @@ from .storage import (
 from .layout import detect_layout
 from .history import HistoryLog
 from .diagnose import Diagnosis, recognize_installation, summary_lines
+from .frontend_config import configure_games_library
 
 __all__ = [
     "AuditorError",
@@ -56,4 +54,5 @@ __all__ = [
     "Diagnosis",
     "recognize_installation",
     "summary_lines",
+    "configure_games_library",
 ]
