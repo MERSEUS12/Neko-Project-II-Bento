@@ -192,6 +192,7 @@ class BackupManager:
                     or manifest.get("format") != _FORMAT
                     or manifest.get("schema_version") != _SCHEMA_VERSION
                     or not isinstance(manifest.get("entries"), list)
+                    or not manifest.get("entries")
                 ):
                     raise ValidationError("El manifiesto del respaldo no es válido.")
                 expected = {_MANIFEST}
