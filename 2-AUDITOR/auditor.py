@@ -263,8 +263,17 @@ def main():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Auditor de instalación Neko Project II Bento")
     parser.add_argument("--install-request", help="JSON de solicitud de instalación para la interfaz gráfica")
+    parser.add_argument("--check-updates", help="Consulta Releases estables para la instalación indicada")
     arguments = parser.parse_args()
     if arguments.install_request:
         from core.installer_cli import run_install_request
         raise SystemExit(run_install_request(arguments.install_request))
+    if arguments.check_updates:
+        from core.installer_cli import check_updates
+        try:
+            print(json.dumps(check_updates(arguments.check_updates), ensure_ascii=False), flush=True)
+            raise SystemExit(0)
+        except Exception as exc:
+            print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False), flush=True)
+            raise SystemExit(1)
     raise SystemExit(main())
