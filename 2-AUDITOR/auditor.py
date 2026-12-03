@@ -5,8 +5,10 @@ No mueve, modifica, elimina ni ejecuta componentes.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
+import sys
 import struct
 from pathlib import Path
 from datetime import datetime, timezone
@@ -259,4 +261,10 @@ def main():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Auditor de instalación Neko Project II Bento")
+    parser.add_argument("--install-request", help="JSON de solicitud de instalación para la interfaz gráfica")
+    arguments = parser.parse_args()
+    if arguments.install_request:
+        from core.installer_cli import run_install_request
+        raise SystemExit(run_install_request(arguments.install_request))
     raise SystemExit(main())
