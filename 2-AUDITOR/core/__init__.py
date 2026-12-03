@@ -8,6 +8,7 @@ from .state import InstallationState
 from .operations import OperationManager
 from .diagnostics import DiagnosticManager
 from .backups import BackupManager
+from .repairs import RepairManager, RepairResult, RestorePlan
 from .downloads import DownloadManager
 from .versioning import (
     ComponentInstallPlan,
@@ -24,6 +25,9 @@ __all__ = [
     "OperationManager",
     "DiagnosticManager",
     "BackupManager",
+    "RepairManager",
+    "RepairResult",
+    "RestorePlan",
     "DownloadManager",
     "ComponentInstallPlan",
     "ExperimentalConsentRequired",
