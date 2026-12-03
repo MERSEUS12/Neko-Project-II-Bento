@@ -203,6 +203,14 @@ class LayoutTests(EngineTestCase):
         layout = detect_layout(self.root)
         self.assertEqual(layout["kind"], "legacy")
 
+    def test_detects_packaged_electron_frontend_layout(self):
+        entry = self.root / "1-FRONTEND" / "resources" / "frontend" / "iniciar_pc98.bat"
+        entry.parent.mkdir(parents=True)
+        entry.write_text("@echo off\\n", encoding="utf-8")
+        layout = detect_layout(self.root)
+        self.assertEqual(layout["kind"], "bento")
+        self.assertEqual(layout["frontend_entry"], entry)
+
     def test_unknown_layout(self):
         layout = detect_layout(self.root)
         self.assertEqual(layout["kind"], "unknown")
