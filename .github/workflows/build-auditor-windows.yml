@@ -49,6 +49,14 @@ jobs:
           cache: npm
           cache-dependency-path: 2-AUDITOR/electron/package.json
 
+      - name: Validate Electron JavaScript syntax
+        shell: pwsh
+        working-directory: 2-AUDITOR/electron
+        run: |
+          node --check main.js
+          node --check preload.js
+          node --check renderer.js
+
       - name: Install Electron packaging dependencies
         shell: pwsh
         working-directory: 2-AUDITOR/electron
