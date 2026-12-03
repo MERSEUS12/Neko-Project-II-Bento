@@ -10,6 +10,14 @@ from core.versioning import VersionCandidate
 from engine.errors import ValidationError
 
 
+def pe_stub():
+    data = bytearray(0x44)
+    data[:2] = b"MZ"
+    data[0x3C:0x40] = (0x40).to_bytes(4, "little")
+    data[0x40:0x44] = b"PE\\0\\0"
+    return bytes(data)
+
+
 def candidate(component, archive):
     return VersionCandidate(
         component_id=component, version="1.0.0", channel="stable",
@@ -39,13 +47,13 @@ class InstallerTests(unittest.TestCase):
     def valid_entries(self, component):
         if component == "frontend":
             return {
-                "Neko Project II Bento.exe": b"electron",
+                "Neko Project II Bento.exe": pe_stub(),
                 "resources/frontend/iniciar_pc98.bat": b"@echo off",
             }
         if component == "emulator":
-            return {"NP21kai_windows.exe": b"MZ-PE-test"}
+            return {"NP21kai_windows.exe": pe_stub()}
         return {
-            "GamingOverlayHost.exe": b"host",
+            "GamingOverlayHost.exe": pe_stub(),
             "overlay/index.html": b"<html></html>",
         }
 
