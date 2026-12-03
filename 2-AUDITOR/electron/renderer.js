@@ -35,16 +35,33 @@ document.querySelectorAll("[data-pick]").forEach(button => button.addEventListen
   } catch (error) { message(error.message, true); }
 }));
 document.querySelectorAll("#manual-fields input[type=checkbox]").forEach(input => input.addEventListener("change", refresh));
+window.auditor.onInstallProgress(progress => {
+  if (progress && progress.message) {
+    const detail = progress.total ? ` (${progress.current || 0}/${progress.total})` : "";
+    message(progress.message + detail);
+  }
+});
+
 $("continue").addEventListener("click", async () => {
   $("continue").disabled = true;
   message("Guardando las rutas y verificando la configuración…");
   try {
-    const result = await window.auditor.saveLibrary({
+    const selectedComponents = mode === "automatic"
+      ? ["frontend", "emulator", "container"]
+      : selections();
+    const configuration = await window.auditor.saveLibrary({
       mode, root: values.root, games: values.games, exe: values.exe, ini: values.ini,
-      selectedComponents: selections()
+      selectedComponents
     });
-    message("Configuración guardada. " + result.configPath + " · Registro: " + result.installationPath +
-      (result.backupPath || result.installationBackup ? " · Respaldo creado." : ""));
+    message("Configuración guardada. Preparando la instalación de los componentes…");
+    const result = await window.auditor.installComponents({
+      mode, root: values.root, games: values.games, exe: values.exe, ini: values.ini,
+      selectedComponents
+    });
+    const installed = (result.components || []).map(item => item.component + " " + item.version).join(" · ");
+    message("Instalación completada: " + installed +
+      (result.frontend_config ? " · Biblioteca configurada." : "") +
+      (configuration.backupPath || configuration.installationBackup || result.installation_backup ? " · Respaldo de configuración creado." : ""));
   } catch (error) {
     message(error.message || String(error), true);
   } finally { $("continue").disabled = !isReady(); }
