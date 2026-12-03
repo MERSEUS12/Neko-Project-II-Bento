@@ -50,7 +50,7 @@ def _atomic_json(path: Path, data: dict) -> str | None:
     return backup
 
 
-def _configure_frontend(root: Path, games: Path, emulator: Path | None) -> dict | None:
+def _configure_frontend(root: Path, games: Path, emulator: Path | None, container: Path | None) -> dict | None:
     candidates = (
         root / "1-FRONTEND/resources/frontend",
         root / "1-FRONTEND/frontend",
@@ -81,6 +81,8 @@ def _configure_frontend(root: Path, games: Path, emulator: Path | None) -> dict 
     config["carpeta_juegos"] = str(games)
     if emulator is not None:
         config["emulador"] = str(emulator)
+    if container is not None:
+        config["contenedor"] = str(container)
     backup = _atomic_json(config_path, config)
     return {"path": str(config_path), "backup": backup}
 
@@ -157,7 +159,12 @@ def run_install_request(request_path: str | Path) -> int:
             if not ini_target.exists():
                 shutil.copy2(manual_ini, ini_target)
 
-        frontend_config = _configure_frontend(root, games, emulator)
+        container_candidates = (
+            root / "4-OVERLAY/GamingOverlayHost.exe",
+            root / "GamingOverlayHost.exe",
+        )
+        container_executable = next((path for path in container_candidates if path.is_file()), None)
+        frontend_config = _configure_frontend(root, games, emulator, container_executable)
         installation_path = root / "installation.json"
         installation = {}
         if installation_path.is_file():
@@ -173,6 +180,8 @@ def run_install_request(request_path: str | Path) -> int:
         installation["layout"] = "bento"
         if emulator is not None:
             installation["emulator_executable"] = str(emulator)
+        if container_executable is not None:
+            installation["container_executable"] = str(container_executable)
         ini = root / "3-EMULATOR/np21.ini"
         if manual_ini is not None and "emulator" not in components:
             installation["emulator_ini"] = str(manual_ini)
@@ -211,6 +220,7 @@ def run_install_request(request_path: str | Path) -> int:
             "installation_path": str(installation_path),
             "installation_backup": installation_backup,
             "emulator": str(emulator) if emulator else None,
+            "container": str(container_executable) if container_executable else None,
             "emulator_ini": str(detected_ini) if detected_ini else None,
             "warnings": warnings,
         }, ensure_ascii=False), flush=True)
