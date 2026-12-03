@@ -76,7 +76,7 @@ class InstallerTests(unittest.TestCase):
         (target / "old.exe").write_bytes(b"old")
         (target / "np21.ini").write_text("settings", encoding="utf-8")
         archive = self.archive("emulator", self.valid_entries("emulator"))
-        result = self.installer.install(candidate("emulator"), archive, self.root, overwrite=True)
+        result = self.installer.install(candidate("emulator", archive), archive, self.root, overwrite=True)
         self.assertTrue((target / "NP21kai_windows.exe").is_file())
         self.assertEqual((target / "np21.ini").read_text(encoding="utf-8"), "settings")
         self.assertTrue(Path(result["backup"]).is_dir())
