@@ -46,3 +46,16 @@ El flujo de diagnóstico de esta primera versión es estrictamente de solo lectu
 6. Añadir actualización independiente para las tres descargas.
 
 Consulta [ARQUITECTURA.md](ARQUITECTURA.md) para conocer las reglas de seguridad y los detalles técnicos.
+
+
+## Interfaz gráfica Electron (integración en curso)
+
+La interfaz aprobada de dos modalidades ya está incorporada en `electron/`:
+- **Instalación automática**: solicita raíz Bento y biblioteca de juegos.
+- **Instalación manual**: además solicita EXE e INI y permite marcar Frontend, emulador y GamingOverlayHost.
+- Los selectores usan diálogos nativos de Windows; el renderer no tiene acceso directo al sistema de archivos.
+- Al guardar, se conserva la ruta absoluta de la biblioteca en `config.json` y se registra la selección en `installation.json`, con respaldo de los documentos anteriores.
+
+Esta entrega implementa la interfaz y el guardado de rutas/selecciones. **Todavía no descarga ni instala los tres componentes**; esa conexión se completará en la siguiente etapa. Los shaders CRT siguen siendo parte del paquete base y no son un componente descargable separado.
+
+El workflow de Windows compila el núcleo Python y empaqueta la interfaz Electron como aplicación Windows x64. El artefacto se considera validado únicamente cuando ese workflow termine correctamente y la aplicación se pruebe en Windows.
