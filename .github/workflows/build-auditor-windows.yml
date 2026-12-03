@@ -19,7 +19,7 @@ jobs:
   test-and-build:
     name: Test Auditor and package Windows x64
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,28 +37,48 @@ jobs:
           python --version
           python -m unittest discover -s tests -v
 
-      - name: Build standalone Auditor.exe
+      - name: Build standalone Auditor core executable
         shell: pwsh
         working-directory: 2-AUDITOR
         run: .\build_windows.ps1
 
-      - name: Verify executable
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: 2-AUDITOR/electron/package.json
+
+      - name: Install Electron packaging dependencies
+        shell: pwsh
+        working-directory: 2-AUDITOR/electron
+        run: npm install --no-audit --no-fund
+
+      - name: Package Auditor graphical interface
+        shell: pwsh
+        working-directory: 2-AUDITOR/electron
+        run: npm run package:win
+
+      - name: Verify generated executables
         shell: pwsh
         run: |
-          $exe = Join-Path $env:GITHUB_WORKSPACE "2-AUDITOR/dist/Auditor.exe"
-          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-            throw "Auditor.exe was not generated."
+          $core = Join-Path $env:GITHUB_WORKSPACE "2-AUDITOR/dist/Auditor.exe"
+          $gui = Join-Path $env:GITHUB_WORKSPACE "2-AUDITOR/electron/dist/Neko Project II Bento Auditor-win32-x64/Neko Project II Bento Auditor.exe"
+          foreach ($exe in @($core, $gui)) {
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              throw "Executable not generated: $exe"
+            }
+            $file = Get-Item -LiteralPath $exe
+            if ($file.Length -le 0) { throw "Executable is empty: $exe" }
+            Write-Host "Verified $($file.FullName) ($($file.Length) bytes)."
           }
-          $file = Get-Item -LiteralPath $exe
-          if ($file.Length -le 0) {
-            throw "Auditor.exe is empty."
-          }
-          Write-Host "Verified $($file.FullName) ($($file.Length) bytes)."
 
-      - name: Upload Windows x64 build artifact
+      - name: Upload Windows x64 Auditor package
         uses: actions/upload-artifact@v4
         with:
-          name: Auditor-windows-x64
-          path: 2-AUDITOR/dist/Auditor.exe
+          name: Auditor-GUI-windows-x64
+          path: |
+            2-AUDITOR/dist/Auditor.exe
+            2-AUDITOR/electron/dist/Neko Project II Bento Auditor-win32-x64/
           if-no-files-found: error
           retention-days: 14
