@@ -1,12 +1,19 @@
 """Núcleo administrativo de Auditor.
 
 Este paquete reúne el registro de componentes, el estado de instalación,
-la coordinación de operaciones y el adaptador del diagnóstico existente.
+la coordinación de operaciones, el diagnóstico y la resolución de versiones.
 """
 from .registry import ComponentDescriptor, ComponentRegistry
 from .state import InstallationState
 from .operations import OperationManager
 from .diagnostics import DiagnosticManager
+from .versioning import (
+    ComponentInstallPlan,
+    ExperimentalConsentRequired,
+    InstallPlan,
+    VersionCandidate,
+    VersionResolver,
+)
 
 __all__ = [
     "ComponentDescriptor",
@@ -14,4 +21,9 @@ __all__ = [
     "InstallationState",
     "OperationManager",
     "DiagnosticManager",
+    "ComponentInstallPlan",
+    "ExperimentalConsentRequired",
+    "InstallPlan",
+    "VersionCandidate",
+    "VersionResolver",
 ]
