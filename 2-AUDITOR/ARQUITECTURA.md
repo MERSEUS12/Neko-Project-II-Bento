@@ -10,11 +10,12 @@
 
 ## Evidencia inspeccionada en los repositorios
 
-Frontend, rama `feature/frontend-monitor-library-layout`:
-- Entrada detectada: `1-FRONTED/iniciar_pc98.bat`.
+Frontend dentro del monorepo Bento (`1-FRONTEND/frontend/`):
+- Entrada detectada: `1-FRONTEND/frontend/iniciar_pc98.bat`.
 - El archivo contiene el servidor Python y el frontend web.
 - `BASE` se calcula desde el directorio del propio archivo.
-- Configuración: `1-FRONTED/config.json`.
+- Configuración: `1-FRONTEND/frontend/config.json`.
+- La estructura antigua `1-FRONTED/` se mantiene como compatibilidad de detección, no como ruta principal.
 - Datos de biblioteca/usuario: `1-FRONTED/datos.json`.
 - La clave `emulador` de config.json contiene actualmente una ruta absoluta al ejecutable.
 - El lanzamiento actual conserva el ejecutable y el disco como argumentos: `subprocess.Popen([exe, g["path"]], cwd=os.path.dirname(exe), env=env)`.
@@ -70,10 +71,10 @@ No se codificará como requisito un nombre fijo de EXE ni una ruta fija de insta
 
 ## Estado de esta entrega
 
-La fase 1 está implementada como herramienta Python de solo lectura. Incluye selector de carpeta, diagnóstico de frontend/configuración, validación de cabecera PE del emulador, detección de candidatos ambiguos, comprobación de `np21.ini` y revisión de la biblioteca configurada. No crea manifiesto, no repara y no inicia el frontend.
+El diagnóstico de `auditor.py` sigue siendo de solo lectura. Incluye selector de carpeta, diagnóstico de frontend/configuración, validación de cabecera PE del emulador, detección de candidatos ambiguos, comprobación de `np21.ini` y revisión de la biblioteca configurada. El motor también incorpora `configure_games_library()`: guarda la ruta absoluta elegida en `config.json`, conserva las demás claves y crea una copia de seguridad antes de escribir. Esta función está cubierta por pruebas, pero todavía debe conectarse a los flujos gráfico automático y manual. No crea manifiesto, no repara y no inicia el frontend.
 
 Se añadieron pruebas unitarias para carpeta vacía, configuración corrupta, emulador e INI válidos, candidatos múltiples e INI ausente. El workflow de Windows x64 ejecuta esas pruebas antes de empaquetar el ejecutable.
 
 El paquete final previsto para el usuario es `Auditor.exe`, compilado con PyInstaller en Windows x64. El runtime de Python queda incluido; el PC de destino no necesita Python. La compilación aún debe completarse y probarse en Windows antes de declarar estable el binario. El empaquetado inicial conserva consola visible para no ocultar los diagnósticos.
 
-**Pendiente de validar:** la ejecución de las pruebas en GitHub Actions, el arranque del EXE empaquetado en Windows y la detección sobre una instalación real. No se considera que esas pruebas hayan pasado hasta ver el resultado del workflow y probar el ejecutable.
+**Pendiente de validar:** la ejecución de las pruebas más recientes en GitHub Actions, el arranque del EXE empaquetado en Windows, la detección sobre una instalación real y la integración de la selección de biblioteca en las interfaces automática y manual. No se considera terminada la interfaz gráfica de instalación hasta probar ambos recorridos.
