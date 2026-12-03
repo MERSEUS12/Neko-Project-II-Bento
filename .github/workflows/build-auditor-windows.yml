@@ -80,6 +80,10 @@ jobs:
             if ($file.Length -le 0) { throw "Executable is empty: $exe" }
             Write-Host "Verified $($file.FullName) ($($file.Length) bytes)."
           }
+          $worker = Join-Path (Split-Path -Parent $gui) "resources/Auditor.exe"
+          if (-not (Test-Path -LiteralPath $worker -PathType Leaf)) { throw "The bundled installer worker is missing: $worker" }
+          if ((Get-Item -LiteralPath $worker).Length -le 0) { throw "The bundled installer worker is empty." }
+          Write-Host "Verified bundled installer worker: $worker"
 
       - name: Upload Windows x64 Auditor package
         uses: actions/upload-artifact@v4
