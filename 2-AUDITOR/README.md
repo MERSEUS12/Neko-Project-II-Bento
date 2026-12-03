@@ -59,3 +59,13 @@ La interfaz aprobada de dos modalidades ya está incorporada en `electron/`:
 Esta entrega implementa la interfaz y el guardado de rutas/selecciones. **Todavía no descarga ni instala los tres componentes**; esa conexión se completará en la siguiente etapa. Los shaders CRT siguen siendo parte del paquete base y no son un componente descargable separado.
 
 El workflow de Windows compila el núcleo Python y empaqueta la interfaz Electron como aplicación Windows x64. El artefacto se considera validado únicamente cuando ese workflow termine correctamente y la aplicación se pruebe en Windows.
+
+
+### Catálogo de versiones estables
+
+`core/github_releases.py` consulta los Releases del monorepo y resuelve los tres artefactos publicados:
+- `frontend-windows-x64.zip` → Frontend.
+- `emulator-windows-x64.zip` → NP2kai.
+- `overlay-windows-x64.zip` → GamingOverlayHost.
+
+Solo acepta Releases no marcados como borrador o prerelease, y exige el SHA-256 publicado por GitHub antes de permitir que el gestor de descargas valide el archivo. La detección reconoce el Frontend Electron empaquetado en `1-FRONTEND/resources/frontend`, además de la estructura fuente y la estructura antigua.
