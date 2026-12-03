@@ -12,7 +12,8 @@ La distribución final consta de tres descargas independientes: **Auditor**, **F
 
 ## Primera versión: diagnóstico de solo lectura
 
-- `auditor.py`: abre un selector de carpetas y analiza la instalación elegida.
+- `auditor.py`: abre un selector de carpetas y analiza la instalación elegida sin modificarla.
+- `engine/frontend_config.py`: guarda la ruta absoluta de la biblioteca seleccionada en `config.json`, conserva el resto de opciones y respalda la configuración anterior. La función está implementada y probada, pero aún falta conectarla a las pantallas automática y manual.
 - `ARQUITECTURA.md`: decisiones, evidencias inspeccionadas, modelo de manifiesto y fases de desarrollo.
 - `build_windows.ps1`: genera `dist/Auditor.exe` en un equipo Windows de desarrollo.
 - `requirements-build.txt`: fija la versión de PyInstaller usada para compilar.
@@ -32,12 +33,13 @@ Para compilar el ejecutable autónomo en Windows, desde PowerShell:
 
 El resultado se genera en `dist/Auditor.exe`. El ejecutable actual conserva una consola para mostrar el informe y los errores; se prioriza que el diagnóstico sea visible mientras validamos el comportamiento real del empaquetado. Una interfaz de resultados completamente gráfica se abordará después, sin ocultar errores durante esta fase.
 
-Esta primera versión es estrictamente de solo lectura. No crea manifiestos, no mueve ni repara archivos, no cambia rutas, no modifica el frontend o el emulador y no inicia el juego. Las rutas ambiguas o ausentes se informan; no se elige un ejecutable al azar.
+El flujo de diagnóstico de esta primera versión es estrictamente de solo lectura. La función independiente de configuración de biblioteca sí escribe únicamente `carpeta_juegos` en `config.json` cuando la invoque el futuro flujo de instalación; crea una copia de seguridad y no mueve ni reorganiza los juegos. Todavía no está conectada a una interfaz de instalación automática o manual. Las rutas ambiguas o ausentes se informan; no se elige un ejecutable al azar.
 
 ## Próximas fases
 
 1. Ejecutar la compilación y validar `Auditor.exe` en Windows x64 sin Python instalado.
 2. Completar las pruebas automatizadas y validar la detección en instalaciones reales.
+3. Conectar la selección de carpeta de juegos a los recorridos automático y manual, y verificar el valor guardado en `1-FRONTEND/frontend/config.json`.
 3. Generar manifiesto versionado con rutas relativas y respaldo.
 4. Organizar carpetas mediante vista previa, confirmación y rollback.
 5. Adaptar el frontend para consumir el manifiesto sin alterar el flujo de lanzamiento.
