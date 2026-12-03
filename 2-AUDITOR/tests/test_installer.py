@@ -104,7 +104,7 @@ class InstallerTests(unittest.TestCase):
             "../outside.txt": b"escape",
         })
         with self.assertRaises(ValidationError):
-            self.installer.install(candidate("emulator"), archive, self.root)
+            self.installer.install(candidate("emulator", archive), archive, self.root)
         self.assertFalse((self.root / "3-EMULATOR").exists())
         self.assertFalse((self.root.parent / "outside.txt").exists())
 
