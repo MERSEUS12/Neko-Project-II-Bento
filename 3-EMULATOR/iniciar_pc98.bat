@@ -1359,6 +1359,9 @@ if __name__ == "__main__":
     print("Emulador :", c.get("emulador") or "(NO configurado: edita config.json)")
     print("Juegos   :", games_dir(c))
     print(f"Interfaz : http://127.0.0.1:{PORT}  (Ctrl+C para cerrar)")
+    # Si el puerto está ocupado (WinError 10048) o Windows deniega el socket
+    # (WinError 10013), el backend no podrá enlazarse a 127.0.0.1:PORT.
+    # 10013 no significa necesariamente que otro proceso esté usando el puerto.
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
     if c.get("caratulas_automaticas", True):
         cover_job(False)
