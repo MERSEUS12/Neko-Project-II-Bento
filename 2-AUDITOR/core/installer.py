@@ -61,7 +61,7 @@ class ComponentInstaller:
                 if offset > 16 * 1024 * 1024:
                     return False
                 stream.seek(offset)
-                return stream.read(4) == b"PE\\0\\0"
+                return stream.read(4) == b"PE\0\0"
         except (OSError, ValueError):
             return False
 
