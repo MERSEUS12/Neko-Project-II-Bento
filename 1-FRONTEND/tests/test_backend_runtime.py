@@ -42,6 +42,26 @@ class FrontendRuntimeTests(unittest.TestCase):
             self.assertEqual(json.loads(Path(ns["FPS_STATS_PATH"]).read_text(encoding="utf-8"))["fps"], 60)
             self.assertTrue((frontend / "datos.json").exists(), "Migration must preserve the original file")
 
+
+    def test_port_selection_skips_an_already_used_port(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            frontend = root / "frontend"
+            frontend.mkdir()
+            ns = self.load_backend(frontend, root / "user-data")
+
+            class FakeServer:
+                def __init__(self, address, handler):
+                    if address[1] == 8098:
+                        raise OSError(10048, "address already in use")
+                    self.server_address = address
+
+            with patch.dict(ns, {"ThreadingHTTPServer": FakeServer}):
+                server, port = ns["create_local_server"](object(), 8098)
+
+            self.assertEqual(port, 8099)
+            self.assertEqual(server.server_address, ("127.0.0.1", 8099))
+
     def test_port_selection_skips_a_denied_configured_port(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
