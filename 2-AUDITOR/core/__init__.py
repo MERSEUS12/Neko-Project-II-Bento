@@ -7,6 +7,7 @@ from .registry import ComponentDescriptor, ComponentRegistry
 from .state import InstallationState
 from .operations import OperationManager
 from .diagnostics import DiagnosticManager
+from .backups import BackupManager
 from .downloads import DownloadManager
 from .versioning import (
     ComponentInstallPlan,
@@ -22,6 +23,7 @@ __all__ = [
     "InstallationState",
     "OperationManager",
     "DiagnosticManager",
+    "BackupManager",
     "DownloadManager",
     "ComponentInstallPlan",
     "ExperimentalConsentRequired",
