@@ -49,11 +49,11 @@ class InstallationConfiguratorTests(unittest.TestCase):
         self.assertEqual(result["frontend_config"], str(config.resolve()))
         self.assertEqual(json.loads(config.read_text())["carpeta_juegos"], str(self.games.resolve()))
 
-    def test_new_installation_targets_current_bento_path(self):
-        result = InstallationConfigurator().configure("automatic", self.root, self.games)
-        expected = self.root / "1-FRONTEND" / "resources" / "frontend" / "config.json"
-        self.assertEqual(result["frontend_config"], str(expected.resolve()))
-        self.assertTrue(expected.is_file())
+    def test_new_installation_does_not_create_frontend_before_deployment(self):
+        with self.assertRaisesRegex(ValidationError, "Frontend todavía no está instalado"):
+            InstallationConfigurator().configure("automatic", self.root, self.games)
+        expected = self.root / "1-FRONTEND" / "resources" / "frontend"
+        self.assertFalse(expected.exists())
 
     def test_invalid_mode_or_missing_library_is_rejected(self):
         configurator = InstallationConfigurator()
