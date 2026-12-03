@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld("auditor", {
   pickFile: kind => ipcRenderer.invoke("auditor:pick-file", kind),
   saveLibrary: payload => ipcRenderer.invoke("auditor:save-library", payload),
   installComponents: payload => ipcRenderer.invoke("auditor:install-components", payload),
+  checkUpdates: root => ipcRenderer.invoke("auditor:check-updates", root),
   onInstallProgress: callback => {
     const listener = (_event, progress) => callback(progress);
     ipcRenderer.on("auditor:install-progress", listener);
