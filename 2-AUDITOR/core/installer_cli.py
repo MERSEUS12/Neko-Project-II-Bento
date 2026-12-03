@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import tempfile
 from datetime import datetime, timezone
@@ -88,6 +89,12 @@ def _configure_frontend(root: Path, games: Path, emulator: Path | None, containe
 
 
 
+def _version_key(value: str) -> tuple[int, ...]:
+    """Clave numérica para comparar versiones estables como 1.10.0 y 1.9.0."""
+    parts = re.findall(r"\\d+", str(value))
+    return tuple(int(part) for part in parts)
+
+
 def check_updates(root_path: str | Path) -> dict:
     """Compara Releases estables con los componentes instalados; no modifica archivos."""
     root = Path(root_path).expanduser().resolve()
@@ -122,9 +129,19 @@ def check_updates(root_path: str | Path) -> dict:
             continue
         current = installed.get(component_id)
         current_version = current.get("version") if isinstance(current, dict) else None
+        if not current_version:
+            status = "update_available"
+        else:
+            current_key = _version_key(current_version)
+            latest_key = _version_key(latest.version)
+            status = (
+                "update_available" if latest_key > current_key
+                else "installed_newer" if current_key > latest_key
+                else "up_to_date"
+            )
         results.append({
             "component": component_id,
-            "status": "update_available" if not current_version or str(current_version) != latest.version else "up_to_date",
+            "status": status,
             "installed_version": str(current_version) if current_version else None,
             "latest_version": latest.version,
             "release_url": f"https://github.com/{latest.repository}/releases",
