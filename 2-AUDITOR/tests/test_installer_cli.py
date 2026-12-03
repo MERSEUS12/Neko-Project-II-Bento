@@ -39,7 +39,8 @@ class InstallerCliConfigurationTests(unittest.TestCase):
             self.assertEqual(config["contenedor"], str(container))
             self.assertTrue(config["vigilar_descargas"])
             self.assertEqual(config["puerto"], 8098)
-            self.assertIsNone(result["backup"])
+            self.assertIsNotNone(result["backup"])
+            self.assertTrue(Path(result["backup"]).is_file())
 
     def test_preserves_existing_frontend_config_backup_on_update(self):
         with tempfile.TemporaryDirectory() as temp:
