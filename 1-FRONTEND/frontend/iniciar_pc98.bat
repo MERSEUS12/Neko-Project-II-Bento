@@ -2434,7 +2434,13 @@ class H(BaseHTTPRequestHandler):
 
 
 def create_local_server(handler, requested_port):
-    """Intenta el puerto configurado y continúa si Windows lo tiene bloqueado."""
+    """Intenta el puerto configurado y busca otro si no puede reservarlo.
+
+    Un puerto ocupado suele producir WinError 10048. WinError 10013 indica
+    que Windows denegó el acceso al socket (por ejemplo, por una reserva o
+    política); no demuestra por sí solo que otro programa esté escuchando.
+    En ambos casos conviene probar otro puerto local disponible.
+    """
     candidates = [requested_port] + list(range(requested_port + 1, requested_port + 21))
     last_error = None
     for candidate in candidates:
