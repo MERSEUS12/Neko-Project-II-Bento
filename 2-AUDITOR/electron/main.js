@@ -38,11 +38,16 @@ ipcMain.handle("auditor:save-library", async (_event, payload) => {
   const games = path.resolve(String(payload.games || ""));
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new Error("La carpeta raíz no existe.");
   if (!fs.existsSync(games) || !fs.statSync(games).isDirectory()) throw new Error("La biblioteca de juegos no existe.");
-  const candidates = [
-    path.join(root, "1-FRONTEND", "frontend", "config.json"),
-    path.join(root, "1-FRONTED", "config.json")
-  ];
-  const configPath = candidates.find(p => fs.existsSync(path.dirname(p))) || candidates[0];
+  const packagedFrontend = path.join(root, "1-FRONTEND", "resources", "frontend");
+  const sourceFrontend = path.join(root, "1-FRONTEND", "frontend");
+  const legacyFrontend = path.join(root, "1-FRONTED");
+  const configPath = fs.existsSync(path.join(packagedFrontend, "iniciar_pc98.bat")) || fs.existsSync(packagedFrontend)
+    ? path.join(packagedFrontend, "config.json")
+    : fs.existsSync(sourceFrontend)
+      ? path.join(sourceFrontend, "config.json")
+      : fs.existsSync(legacyFrontend)
+        ? path.join(legacyFrontend, "config.json")
+        : path.join(packagedFrontend, "config.json");
   let config = {};
   if (fs.existsSync(configPath)) {
     if (!fs.statSync(configPath).isFile()) throw new Error("La configuración del Frontend no es un archivo.");
@@ -84,9 +89,10 @@ ipcMain.handle("auditor:save-library", async (_event, payload) => {
     if (!installation || Array.isArray(installation) || typeof installation !== "object") throw new Error("installation.json debe contener un objeto JSON.");
   }
   const frontendEntry = [
+    path.join(root, "1-FRONTEND", "resources", "frontend", "iniciar_pc98.bat"),
     path.join(root, "1-FRONTEND", "frontend", "iniciar_pc98.bat"),
     path.join(root, "1-FRONTED", "iniciar_pc98.bat")
-  ].find(p => fs.existsSync(p)) || path.join(root, "1-FRONTEND", "frontend", "iniciar_pc98.bat");
+  ].find(p => fs.existsSync(p)) || path.join(root, "1-FRONTEND", "resources", "frontend", "iniciar_pc98.bat");
   const selected = Array.isArray(payload.selectedComponents)
     ? payload.selectedComponents.filter(id => ["frontend", "emulator", "container"].includes(id)) : [];
   installation.schema_version = 1;
