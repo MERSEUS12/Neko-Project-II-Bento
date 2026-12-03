@@ -87,6 +87,51 @@ def _configure_frontend(root: Path, games: Path, emulator: Path | None, containe
     return {"path": str(config_path), "backup": backup}
 
 
+
+def check_updates(root_path: str | Path) -> dict:
+    """Compara Releases estables con los componentes instalados; no modifica archivos."""
+    root = Path(root_path).expanduser().resolve()
+    if not root.is_dir():
+        raise ValidationError("La carpeta raíz de Bento no existe.")
+    metadata_path = root / "installation.json"
+    metadata = {}
+    if metadata_path.is_file():
+        try:
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8-sig"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValidationError(f"No se pudo leer installation.json: {exc}") from exc
+        if not isinstance(metadata, dict):
+            raise ValidationError("installation.json no contiene un objeto válido.")
+    installed = metadata.get("components") or {}
+    if not isinstance(installed, dict):
+        installed = {}
+
+    registry = default_component_registry()
+    provider = GitHubReleaseProvider()
+    results = []
+    folders = {"frontend": "1-FRONTEND", "emulator": "3-EMULATOR", "container": "4-OVERLAY"}
+    for component_id, folder in folders.items():
+        target = root / folder
+        if not target.is_dir():
+            results.append({"component": component_id, "status": "not_installed"})
+            continue
+        descriptor = registry.require(component_id)
+        latest = provider.latest_stable(descriptor)
+        if latest is None:
+            results.append({"component": component_id, "status": "no_stable_release"})
+            continue
+        current = installed.get(component_id)
+        current_version = current.get("version") if isinstance(current, dict) else None
+        results.append({
+            "component": component_id,
+            "status": "update_available" if not current_version or str(current_version) != latest.version else "up_to_date",
+            "installed_version": str(current_version) if current_version else None,
+            "latest_version": latest.version,
+            "release_url": f"https://github.com/{latest.repository}/releases",
+        })
+    return {"ok": True, "root": str(root), "components": results}
+
+
 def run_install_request(request_path: str | Path) -> int:
     try:
         request = json.loads(Path(request_path).read_text(encoding="utf-8-sig"))
