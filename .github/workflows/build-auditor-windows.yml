@@ -115,7 +115,7 @@ jobs:
           retention-days: 14
 
       - name: Publish Auditor as the latest GitHub Release
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: auditor-build-${{ github.run_number }}
@@ -125,10 +125,11 @@ jobs:
             Auditor-Windows-x64.zip
             SHA256SUMS.txt
           body: |
-            Distribución independiente de **Neko Project II Bento Auditor** para Windows x64.
+            Descarga principal de **Neko Project II Bento Auditor** para Windows x64.
 
-            Incluye la interfaz gráfica de Auditor y su ejecutable auxiliar integrado.
-            No incluye Frontend, NP2kai ni GamingOverlayHost: esos componentes se publican en Releases independientes del mismo repositorio para que Auditor pueda localizarlos e instalarlos.
+            Auditor es el instalador y administrador de Bento. Desde su interfaz permite obtener, instalar, reparar y actualizar Frontend, NP2kai y GamingOverlayHost.
+
+            Este paquete contiene Auditor y su ejecutable auxiliar integrado. Los componentes se conservan como Releases independientes para que Auditor pueda localizarlos e instalarlos por separado.
 
             El archivo SHA256SUMS.txt permite verificar la integridad del paquete.
             Identificador de compilación: ${{ github.run_number }}
