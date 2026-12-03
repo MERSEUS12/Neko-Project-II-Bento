@@ -73,7 +73,7 @@ class RepairManagerTests(unittest.TestCase):
     def test_archive_cannot_target_external_games_library(self):
         plan_archive = self.backups.backup(self.games, ["game.hdi"])
         with self.assertRaises(ValidationError):
-            self.manager.plan_restore(plan_archive, self.target, games_path=self.games)
+            self.manager.plan_restore(plan_archive, self.games, games_path=self.games)
 
 
 if __name__ == "__main__":
