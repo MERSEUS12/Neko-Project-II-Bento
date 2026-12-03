@@ -50,7 +50,7 @@ def detect_layout(root: Path) -> dict:
     electron_entry = next((root / c for c in ELECTRON_ENTRY_CANDIDATES if (root / c).is_file()), None)
 
     used_bento = any(
-        str(p).replace("\\", "/").in str(p).replace("\\", "/") or "3-EMULATOR" in str(p)
+        "1-FRONTEND" in str(p).replace("\\", "/") or "3-EMULATOR" in str(p)
         for p in (entry, config, electron_entry, *emulator_dirs) if p is not None
     )
     used_legacy = any(
