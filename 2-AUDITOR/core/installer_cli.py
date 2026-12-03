@@ -91,7 +91,7 @@ def _configure_frontend(root: Path, games: Path, emulator: Path | None, containe
 
 def _version_key(value: str) -> tuple[int, ...]:
     """Clave numérica para comparar versiones estables como 1.10.0 y 1.9.0."""
-    parts = re.findall(r"\\d+", str(value))
+    parts = re.findall(r"\d+", str(value))
     return tuple(int(part) for part in parts)
 
 
