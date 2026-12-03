@@ -92,20 +92,20 @@ updateButton.addEventListener("click", async () => {
       if (item.status === "up_to_date") return name + ": actualizado (" + item.latest_version + ").";
       return name + ": actualización disponible " + (item.installed_version || "(versión no registrada)") + " → " + item.latest_version + ".";
     });
-    updateResults.textContent = lines.join("\\n");
+    updateResults.textContent = lines.join("\n");
     if (!available.length) {
       if (!lines.length) updateResults.textContent = "No se encontraron componentes instalados para actualizar.";
       return;
     }
     if (!values.games) {
-      updateResults.textContent += "\\nSelecciona también tu biblioteca de juegos para poder instalar las actualizaciones.";
+      updateResults.textContent += "\nSelecciona también tu biblioteca de juegos para poder instalar las actualizaciones.";
       return;
     }
     const names = available.map(item => labels[item.component] || item.component).join(", ");
     const answer = window.confirm("Hay actualizaciones estables para: " + names +
-      ".\\n\\nEl Auditor descargará y verificará los paquetes, hará copias de seguridad y conservará la biblioteca de juegos. ¿Actualizar ahora?");
+      ".\n\nEl Auditor descargará y verificará los paquetes, hará copias de seguridad y conservará la biblioteca de juegos. ¿Actualizar ahora?");
     if (!answer) return;
-    updateResults.textContent += "\\nDescargando, verificando y actualizando…";
+    updateResults.textContent += "\nDescargando, verificando y actualizando…";
     const result = await window.auditor.installComponents({
       mode: "manual",
       root: values.root,
@@ -113,11 +113,11 @@ updateButton.addEventListener("click", async () => {
       selectedComponents: available.map(item => item.component)
     });
     const installed = (result.components || []).map(item => item.component + " " + item.version).join(" · ");
-    updateResults.textContent += "\\nActualización completada: " + installed +
-      (result.installation_backup ? "\\nRespaldo de installation.json creado." : "");
+    updateResults.textContent += "\nActualización completada: " + installed +
+      (result.installation_backup ? "\nRespaldo de installation.json creado." : "");
   } catch (error) {
     updateResults.classList.add("error");
-    updateResults.textContent += "\\n" + (error.message || String(error));
+    updateResults.textContent += "\n" + (error.message || String(error));
   } finally {
     updateButton.disabled = false;
   }
