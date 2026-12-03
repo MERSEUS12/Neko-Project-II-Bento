@@ -1,7 +1,7 @@
 """Núcleo administrativo de Auditor.
 
-Este paquete reúne el registro de componentes, el estado de instalación,
-la coordinación de operaciones, el diagnóstico y la resolución de versiones.
+Reúne el registro de componentes, descargas verificadas, instalación segura,
+respaldos, diagnóstico y resolución de versiones.
 """
 from .registry import ComponentDescriptor, ComponentRegistry
 from .state import InstallationState
@@ -12,32 +12,18 @@ from .configuration import InstallationConfigurator
 from .backups import BackupManager
 from .repairs import RepairManager, RepairResult, RestorePlan
 from .downloads import DownloadManager
+from .installer import ComponentInstaller
 from .versioning import (
-    ComponentInstallPlan,
-    ExperimentalConsentRequired,
-    InstallPlan,
-    VersionCandidate,
-    VersionResolver,
+    ComponentInstallPlan, ExperimentalConsentRequired, InstallPlan,
+    VersionCandidate, VersionResolver,
 )
 
 __all__ = [
-    "ComponentDescriptor",
-    "ComponentRegistry",
-    "InstallationState",
-    "OperationManager",
-    "DiagnosticManager",
-    "GitHubReleaseProvider",
-    "NoActionsProvider",
-    "default_component_registry",
-    "InstallationConfigurator",
-    "BackupManager",
-    "RepairManager",
-    "RepairResult",
-    "RestorePlan",
-    "DownloadManager",
-    "ComponentInstallPlan",
-    "ExperimentalConsentRequired",
-    "InstallPlan",
-    "VersionCandidate",
+    "ComponentDescriptor", "ComponentRegistry", "InstallationState",
+    "OperationManager", "DiagnosticManager", "GitHubReleaseProvider",
+    "NoActionsProvider", "default_component_registry", "InstallationConfigurator",
+    "BackupManager", "RepairManager", "RepairResult", "RestorePlan",
+    "DownloadManager", "ComponentInstaller", "ComponentInstallPlan",
+    "ExperimentalConsentRequired", "InstallPlan", "VersionCandidate",
     "VersionResolver",
 ]
