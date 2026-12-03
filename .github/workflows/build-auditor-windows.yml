@@ -1,0 +1,64 @@
+name: Build and test Auditor (Windows x64)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "2-AUDITOR/**"
+      - ".github/workflows/build-auditor-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auditor-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test-and-build:
+    name: Test Auditor and package Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: "x64"
+
+      - name: Verify Python and run complete Auditor test suite
+        shell: pwsh
+        working-directory: 2-AUDITOR
+        run: |
+          python --version
+          python -m unittest discover -s tests -v
+
+      - name: Build standalone Auditor.exe
+        shell: pwsh
+        working-directory: 2-AUDITOR
+        run: .\build_windows.ps1
+
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "2-AUDITOR/dist/Auditor.exe"
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "Auditor.exe was not generated."
+          }
+          $file = Get-Item -LiteralPath $exe
+          if ($file.Length -le 0) {
+            throw "Auditor.exe is empty."
+          }
+          Write-Host "Verified $($file.FullName) ($($file.Length) bytes)."
+
+      - name: Upload Windows x64 build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Auditor-windows-x64
+          path: 2-AUDITOR/dist/Auditor.exe
+          if-no-files-found: error
+          retention-days: 14
