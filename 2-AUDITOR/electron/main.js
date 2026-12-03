@@ -1,6 +1,8 @@
 const { app, BrowserWindow, dialog, ipcMain, Menu } = require("electron");
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
+const { spawn } = require("child_process");
 
 let win;
 
@@ -140,3 +142,115 @@ ipcMain.handle("auditor:save-library", async (_event, payload) => {
   return { configPath, gamesPath: games, backupPath, installationPath, installationBackup, selectedComponents: selected,
     frontendConfigured: !!(configPath && fs.existsSync(configPath)) };
 });
+
+ipcMain.handle("auditor:install-components", async (_event, payload) => {
+  if (!payload || !["automatic", "manual"].includes(payload.mode)) {
+    throw new Error("Modo de instalación no válido.");
+  }
+  const root = path.resolve(String(payload.root || ""));
+  const games = path.resolve(String(payload.games || ""));
+  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new Error("La carpeta raíz no existe.");
+  if (!fs.existsSync(games) || !fs.statSync(games).isDirectory()) throw new Error("La biblioteca de juegos no existe.");
+
+  const allowed = ["frontend", "emulator", "container"];
+  const components = payload.mode === "automatic"
+    ? allowed
+    : Array.isArray(payload.selectedComponents)
+      ? [...new Set(payload.selectedComponents)]
+      : [];
+  if (!components.length || components.some(id => !allowed.includes(id))) {
+    throw new Error("Selecciona al menos un componente válido.");
+  }
+
+  const destinations = {
+    frontend: path.join(root, "1-FRONTEND"),
+    emulator: path.join(root, "3-EMULATOR"),
+    container: path.join(root, "4-OVERLAY")
+  };
+  const conflicts = components.filter(id => fs.existsSync(destinations[id]));
+  let overwriteComponents = [];
+  if (conflicts.length) {
+    const names = conflicts.map(id => ({
+      frontend: "Frontend",
+      emulator: "Emulador Neko Project II",
+      container: "GamingOverlayHost"
+    })[id]);
+    const answer = await dialog.showMessageBox(win, {
+      type: "warning",
+      title: "Actualizar componentes existentes",
+      message: "Ya existen componentes en la carpeta seleccionada.",
+      detail: names.join("\n") + "\n\nEl Auditor conservará una copia de seguridad antes de sustituirlos. ¿Continuar?",
+      buttons: ["Cancelar", "Respaldar y actualizar"],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true
+    });
+    if (answer.response !== 1) throw new Error("Actualización cancelada. No se sustituyó ningún componente.");
+    overwriteComponents = conflicts;
+  }
+
+  const coreExe = app.isPackaged
+    ? path.join(process.resourcesPath, "Auditor.exe")
+    : path.join(__dirname, "..", "dist", "Auditor.exe");
+  if (!fs.existsSync(coreExe)) {
+    throw new Error("No se encontró el motor Auditor.exe. Vuelve a compilar el paquete completo del Auditor.");
+  }
+
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "bento-auditor-"));
+  const requestPath = path.join(tempDir, "install-request.json");
+  const request = {
+    root, games, components, overwrite_components: overwriteComponents,
+    exe: payload.exe || null, ini: payload.ini || null
+  };
+  fs.writeFileSync(requestPath, JSON.stringify(request), "utf8");
+
+  try {
+    const result = await new Promise((resolve, reject) => {
+      const child = spawn(coreExe, ["--install-request", requestPath], {
+        windowsHide: true,
+        cwd: root,
+        stdio: ["ignore", "pipe", "pipe"]
+      });
+      let stdout = "";
+      let stderr = "";
+      let finalResult = null;
+      const consume = chunk => {
+        stdout += chunk.toString("utf8");
+        const lines = stdout.split(/\r?\n/);
+        stdout = lines.pop() || "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          try {
+            const item = JSON.parse(line);
+            if (item.type === "progress") win.webContents.send("auditor:install-progress", item);
+            if (item.type === "result") finalResult = item;
+          } catch (_) {
+            // Las líneas informativas no estructuradas no se interpretan como comandos.
+          }
+        }
+      };
+      child.stdout.on("data", consume);
+      child.stderr.on("data", chunk => { stderr += chunk.toString("utf8"); });
+      child.on("error", reject);
+      child.on("close", code => {
+        if (stdout.trim()) {
+          try {
+            const item = JSON.parse(stdout);
+            if (item.type === "result") finalResult = item;
+            if (item.type === "progress") win.webContents.send("auditor:install-progress", item);
+          } catch (_) {}
+        }
+        if (code === 0 && finalResult && finalResult.ok) resolve(finalResult);
+        else reject(new Error(
+          finalResult && finalResult.error
+            ? finalResult.error
+            : (stderr.trim() || "El motor de instalación terminó sin confirmar el resultado.")
+        ));
+      });
+    });
+    return result;
+  } finally {
+    try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (_) {}
+  }
+});
+
