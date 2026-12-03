@@ -39,6 +39,30 @@ ipcMain.handle("auditor:save-library", async (_event, payload) => {
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new Error("La carpeta raíz no existe.");
   if (!fs.existsSync(games) || !fs.statSync(games).isDirectory()) throw new Error("La biblioteca de juegos no existe.");
 
+  // Comprueba permisos antes de tocar config.json o installation.json.
+  // Evita dejar una configuración parcialmente guardada en carpetas protegidas.
+  const permissionProbe = path.join(root, ".bento-write-test-" + process.pid + "-" + Date.now());
+  let probeFd = null;
+  try {
+    probeFd = fs.openSync(permissionProbe, "wx");
+    fs.closeSync(probeFd);
+    probeFd = null;
+    fs.unlinkSync(permissionProbe);
+  } catch (error) {
+    if (probeFd !== null) {
+      try { fs.closeSync(probeFd); } catch (_) {}
+    }
+    try { fs.rmSync(permissionProbe, { force: true }); } catch (_) {}
+    if (error && ["EACCES", "EPERM", "EROFS"].includes(error.code)) {
+      throw new Error(
+        "Windows no permite escribir en la carpeta raíz seleccionada. " +
+        "Elige una carpeta donde tu usuario tenga permisos de escritura o vuelve a abrir el Auditor con «Ejecutar como administrador». " +
+        "No se modificó la configuración."
+      );
+    }
+    throw new Error("No se pudo comprobar la escritura en la carpeta raíz: " + (error.message || error));
+  }
+
   let exePath = null;
   let iniPath = null;
   if (payload.mode === "manual") {
