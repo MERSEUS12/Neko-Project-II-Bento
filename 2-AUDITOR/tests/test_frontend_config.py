@@ -39,6 +39,7 @@ class FrontendLibraryConfigTests(unittest.TestCase):
         self.assertEqual(json.loads(Path(result["backup_path"]).read_text())["carpeta_juegos"], "juegos")
 
     def test_creates_config_when_missing(self):
+        self.config.parent.mkdir(parents=True)
         result = configure_games_library(self.config, self.games)
         self.assertTrue(self.config.is_file())
         self.assertIsNone(result["backup_path"])
@@ -46,6 +47,11 @@ class FrontendLibraryConfigTests(unittest.TestCase):
             json.loads(self.config.read_text(encoding="utf-8"))["carpeta_juegos"],
             str(self.games.resolve()),
         )
+
+    def test_rejects_missing_frontend_directory_without_creating_it(self):
+        with self.assertRaisesRegex(ValidationError, "Frontend todavía no está instalado"):
+            configure_games_library(self.config, self.games)
+        self.assertFalse(self.config.parent.exists())
 
     def test_rejects_missing_library_without_writing(self):
         with self.assertRaises(ValidationError):
