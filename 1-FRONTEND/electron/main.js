@@ -4,11 +4,12 @@ const { spawn, spawnSync } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
+const net = require("net");
 
 let FRONTEND_DIR = null;
 let BAT = null;
-const PORT = Number(process.env.PC98_PORT || 8098);
-const URL_BASE = "http://127.0.0.1:" + PORT;
+let PORT = Number(process.env.PC98_PORT || 8098);
+let URL_BASE = "http://127.0.0.1:" + PORT;
 
 let child = null;      // proceso del backend si lo arrancamos nosotros
 let win = null;
@@ -27,9 +28,10 @@ function resolveFrontendDir() {
   } catch (e) {
     const dst = path.join(app.getPath("userData"), "frontend");
     try {
-      if (!fs.existsSync(path.join(dst, "iniciar_pc98.bat"))) {
-        fs.cpSync(src, dst, { recursive: true });
-      }
+      fs.mkdirSync(dst, { recursive: true });
+      // Refresca el código instalado en cada inicio; los datos del usuario
+      // viven en userData, fuera de esta copia de archivos de programa.
+      fs.cpSync(src, dst, { recursive: true, force: true });
       return dst;
     } catch (e2) {
       return src;   // ultimo recurso
@@ -37,11 +39,35 @@ function resolveFrontendDir() {
   }
 }
 
-function portOpen() {
+function portOpen(port = PORT) {
   return new Promise((resolve) => {
-    const req = http.get(URL_BASE, (res) => { res.resume(); resolve(true); });
+    const req = http.get("http://127.0.0.1:" + port, (res) => { res.resume(); resolve(true); });
     req.on("error", () => resolve(false));
     req.setTimeout(700, () => { req.destroy(); resolve(false); });
+  });
+}
+
+function canBindPort(port) {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    server.once("error", () => resolve(false));
+    server.listen({ host: "127.0.0.1", port, exclusive: true }, () => {
+      server.close(() => resolve(true));
+    });
+  });
+}
+
+async function findAvailablePort(preferred) {
+  for (let port = preferred; port <= preferred + 30; port++) {
+    if (await canBindPort(port)) return port;
+  }
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const port = server.address().port;
+      server.close(() => resolve(port));
+    });
   });
 }
 
@@ -73,7 +99,9 @@ function findPython() {
 }
 
 async function ensureBackend() {
-  if (await portOpen()) return;              // ya hay servidor (el .bat a su lado)
+  if (await portOpen(PORT)) return;          // ya hay servidor en el puerto preferido
+  PORT = await findAvailablePort(PORT);
+  URL_BASE = "http://127.0.0.1:" + PORT;
   if (!fs.existsSync(BAT)) throw new Error("No se encuentra:\n" + BAT);
   const py = findPython();
   if (!py) {
@@ -86,7 +114,11 @@ async function ensureBackend() {
   // Mismo codigo que el .bat, sin ventana de consola y sin abrir el navegador.
   child = spawn(py, ["-x", BAT], {
     cwd: FRONTEND_DIR,
-    env: Object.assign({}, process.env, { PC98_NO_BROWSER: "1" }),
+    env: Object.assign({}, process.env, {
+      PC98_NO_BROWSER: "1",
+      PC98_PORT: String(PORT),
+      PC98_DATA_DIR: app.getPath("userData"),
+    }),
     windowsHide: true,
     stdio: "ignore",
   });
