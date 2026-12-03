@@ -38,24 +38,7 @@ ipcMain.handle("auditor:save-library", async (_event, payload) => {
   const games = path.resolve(String(payload.games || ""));
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new Error("La carpeta raíz no existe.");
   if (!fs.existsSync(games) || !fs.statSync(games).isDirectory()) throw new Error("La biblioteca de juegos no existe.");
-  const packagedFrontend = path.join(root, "1-FRONTEND", "resources", "frontend");
-  const sourceFrontend = path.join(root, "1-FRONTEND", "frontend");
-  const legacyFrontend = path.join(root, "1-FRONTED");
-  const configPath = fs.existsSync(path.join(packagedFrontend, "iniciar_pc98.bat")) || fs.existsSync(packagedFrontend)
-    ? path.join(packagedFrontend, "config.json")
-    : fs.existsSync(sourceFrontend)
-      ? path.join(sourceFrontend, "config.json")
-      : fs.existsSync(legacyFrontend)
-        ? path.join(legacyFrontend, "config.json")
-        : path.join(packagedFrontend, "config.json");
-  let config = {};
-  if (fs.existsSync(configPath)) {
-    if (!fs.statSync(configPath).isFile()) throw new Error("La configuración del Frontend no es un archivo.");
-    try { config = JSON.parse(fs.readFileSync(configPath, "utf8").replace(/^\\uFEFF/, "")); }
-    catch (_) { throw new Error("El config.json existente no es válido; no se modificó."); }
-    if (!config || Array.isArray(config) || typeof config !== "object") throw new Error("config.json debe contener un objeto JSON.");
-  }
-  config.carpeta_juegos = games;
+
   let exePath = null;
   let iniPath = null;
   if (payload.mode === "manual") {
@@ -63,64 +46,73 @@ ipcMain.handle("auditor:save-library", async (_event, payload) => {
     iniPath = path.resolve(String(payload.ini || ""));
     if (!fs.existsSync(exePath) || !fs.statSync(exePath).isFile() || path.extname(exePath).toLowerCase() !== ".exe") throw new Error("El EXE seleccionado no es válido.");
     if (!fs.existsSync(iniPath) || !fs.statSync(iniPath).isFile() || path.extname(iniPath).toLowerCase() !== ".ini") throw new Error("El INI seleccionado no es válido.");
-    config.emulador = exePath;
   }
-  fs.mkdirSync(path.dirname(configPath), { recursive: true });
+
+  // El Frontend puede no estar instalado todavía: nunca crear su carpeta para guardar las rutas.
+  const frontendCandidates = [
+    path.join(root, "1-FRONTEND", "resources", "frontend"),
+    path.join(root, "1-FRONTEND", "frontend"),
+    path.join(root, "1-FRONTED")
+  ];
+  const frontendDir = frontendCandidates.find(dir =>
+    fs.existsSync(path.join(dir, "iniciar_pc98.bat")) || fs.existsSync(path.join(dir, "config.json"))
+  ) || null;
+  const configPath = frontendDir ? path.join(frontendDir, "config.json") : null;
   let backupPath = null;
-  if (fs.existsSync(configPath)) {
-    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    backupPath = configPath + ".bak-" + stamp;
+  if (configPath && fs.existsSync(configPath)) {
+    if (!fs.statSync(configPath).isFile()) throw new Error("La configuración del Frontend no es un archivo.");
+    let config;
+    try { config = JSON.parse(fs.readFileSync(configPath, "utf8").replace(/^\uFEFF/, "")); }
+    catch (_) { throw new Error("El config.json existente no es válido; no se modificó."); }
+    if (!config || Array.isArray(config) || typeof config !== "object") throw new Error("config.json debe contener un objeto JSON.");
+    config.carpeta_juegos = games;
+    if (exePath) config.emulador = exePath;
+    backupPath = configPath + ".bak-" + new Date().toISOString().replace(/[:.]/g, "-");
     fs.copyFileSync(configPath, backupPath);
-  }
-  const tempPath = configPath + ".tmp";
-  try {
-    fs.writeFileSync(tempPath, JSON.stringify(config, null, 2) + "\n", "utf8");
-    fs.renameSync(tempPath, configPath);
-  } catch (error) {
-    try { fs.rmSync(tempPath, { force: true }); } catch (_) {}
-    throw new Error("No se pudo guardar config.json: " + error.message);
+    const tempPath = configPath + ".tmp";
+    try {
+      fs.writeFileSync(tempPath, JSON.stringify(config, null, 2) + "\n", "utf8");
+      fs.renameSync(tempPath, configPath);
+    } catch (error) {
+      try { fs.rmSync(tempPath, { force: true }); } catch (_) {}
+      throw new Error("No se pudo actualizar config.json del Frontend: " + error.message);
+    }
   }
 
   const installationPath = path.join(root, "installation.json");
   let installation = {};
   if (fs.existsSync(installationPath)) {
-    try { installation = JSON.parse(fs.readFileSync(installationPath, "utf8").replace(/^\\uFEFF/, "")); }
+    try { installation = JSON.parse(fs.readFileSync(installationPath, "utf8").replace(/^\uFEFF/, "")); }
     catch (_) { throw new Error("installation.json existente no es válido; no se modificó."); }
     if (!installation || Array.isArray(installation) || typeof installation !== "object") throw new Error("installation.json debe contener un objeto JSON.");
   }
-  const frontendEntry = [
-    path.join(root, "1-FRONTEND", "resources", "frontend", "iniciar_pc98.bat"),
-    path.join(root, "1-FRONTEND", "frontend", "iniciar_pc98.bat"),
-    path.join(root, "1-FRONTED", "iniciar_pc98.bat")
-  ].find(p => fs.existsSync(p)) || path.join(root, "1-FRONTEND", "resources", "frontend", "iniciar_pc98.bat");
   const selected = Array.isArray(payload.selectedComponents)
     ? payload.selectedComponents.filter(id => ["frontend", "emulator", "container"].includes(id)) : [];
+  let installationBackup = null;
+  if (fs.existsSync(installationPath)) {
+    installationBackup = installationPath + ".bak-" + new Date().toISOString().replace(/[:.]/g, "-");
+    fs.copyFileSync(installationPath, installationBackup);
+  }
   installation.schema_version = 1;
   installation.root = root;
   installation.games_path = games;
   if (exePath) installation.emulator_executable = exePath;
-  installation.frontend_entry = frontendEntry;
-  installation.layout = fs.existsSync(path.join(root, "1-FRONTED")) && !fs.existsSync(path.join(root, "1-FRONTEND")) ? "legacy" : "bento";
+  if (iniPath) installation.emulator_ini = iniPath;
+  installation.frontend_entry = frontendDir ? path.join(frontendDir, "iniciar_pc98.bat") : null;
+  installation.layout = frontendDir && frontendDir.includes("1-FRONTED") ? "legacy" : "bento";
   installation.preferences = Object.assign({}, installation.preferences || {}, {
-    setup_mode: payload.mode,
-    emulator_ini: iniPath,
-    selected_components: selected
+    setup_mode: payload.mode, selected_components: selected
   });
   installation.created_at = installation.created_at || new Date().toISOString();
   installation.updated_at = new Date().toISOString();
-  let installationBackup = null;
-  if (fs.existsSync(installationPath)) {
-    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    installationBackup = installationPath + ".bak-" + stamp;
-    fs.copyFileSync(installationPath, installationBackup);
-  }
   const installationTemp = installationPath + ".tmp";
   try {
     fs.writeFileSync(installationTemp, JSON.stringify(installation, null, 2) + "\n", "utf8");
     fs.renameSync(installationTemp, installationPath);
   } catch (error) {
     try { fs.rmSync(installationTemp, { force: true }); } catch (_) {}
-    throw new Error("No se pudo guardar installation.json: " + error.message);
+    throw new Error("No se pudo guardar installation.json en la carpeta raíz: " + error.message);
   }
-  return { configPath, gamesPath: games, backupPath, installationPath, installationBackup, selectedComponents: selected };
+  return { configPath, gamesPath: games, backupPath, installationPath, installationBackup, selectedComponents: selected,
+    frontendConfigured: !!(configPath && fs.existsSync(configPath)) };
 });
