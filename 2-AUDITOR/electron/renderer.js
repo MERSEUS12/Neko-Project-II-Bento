@@ -90,6 +90,7 @@ updateButton.addEventListener("click", async () => {
       if (item.status === "not_installed") return name + ": no instalado.";
       if (item.status === "no_stable_release") return name + ": no hay Release estable utilizable.";
       if (item.status === "up_to_date") return name + ": actualizado (" + item.latest_version + ").";
+      if (item.status === "installed_newer") return name + ": la versión instalada (" + item.installed_version + ") es posterior al Release estable disponible (" + item.latest_version + ").";
       return name + ": actualización disponible " + (item.installed_version || "(versión no registrada)") + " → " + item.latest_version + ".";
     });
     updateResults.textContent = lines.join("\n");
