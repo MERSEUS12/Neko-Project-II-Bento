@@ -61,7 +61,8 @@ $("continue").addEventListener("click", async () => {
     const installed = (result.components || []).map(item => item.component + " " + item.version).join(" · ");
     message("Instalación completada: " + installed +
       (result.frontend_config ? " · Biblioteca configurada." : "") +
-      (configuration.backupPath || configuration.installationBackup || result.installation_backup ? " · Respaldo de configuración creado." : ""));
+      (configuration.backupPath || configuration.installationBackup || result.installation_backup ? " · Respaldo de configuración creado." : "") +
+      ((result.warnings || []).length ? " Aviso: " + result.warnings.join(" ") : ""));
   } catch (error) {
     message(error.message || String(error), true);
   } finally { $("continue").disabled = !isReady(); }
