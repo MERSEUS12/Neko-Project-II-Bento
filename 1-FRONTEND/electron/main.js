@@ -99,18 +99,18 @@ function findPython() {
 }
 
 async function ensureBackend() {
-  if (!fs.existsSync(BAT)) throw new Error("No se encuentra:\\n" + BAT);
+  if (!fs.existsSync(BAT)) throw new Error("No se encuentra:\n" + BAT);
   const py = findPython();
   if (!py) {
     throw new Error(
-      "No se encontro Python 3.\\n\\n" +
-      "1. Instala Python desde https://www.python.org/downloads/\\n" +
-      "2. Marca \\"Add python.exe to PATH\\" durante la instalacion."
+      "No se encontro Python 3.\n\n" +
+      "1. Instala Python desde https://www.python.org/downloads/\n" +
+      "2. Marca \"Add python.exe to PATH\" durante la instalacion."
     );
   }
 
-  // El backend es quien reserva el socket. Así no existe una carrera entre
-  // comprobar un puerto libre y arrancar Python; además comunica el puerto real.
+  // El backend reserva el socket y comunica el puerto real; así se evita
+  // la carrera entre comprobar un puerto libre y arrancar Python.
   const requestedPort = Number(process.env.PC98_PORT || 8098);
   let output = "";
   let startupError = "";
@@ -128,7 +128,7 @@ async function ensureBackend() {
   });
   child.stdout.on("data", chunk => {
     output += chunk.toString("utf8");
-    const match = output.match(/PC98_PORT_READY=(\\d+)/);
+    const match = output.match(/PC98_PORT_READY=(\d+)/);
     if (match) effectivePort = Number(match[1]);
     if (output.length > 12000) output = output.slice(-6000);
   });
@@ -137,7 +137,10 @@ async function ensureBackend() {
     if (startupError.length > 12000) startupError = startupError.slice(-6000);
   });
   child.on("error", error => { startupError += error.message; processExited = true; });
-  child.on("exit", code => { processExited = true; if (code) startupError += "\\nEl backend terminó con código " + code; });
+  child.on("exit", code => {
+    processExited = true;
+    if (code) startupError += "\nEl backend terminó con código " + code;
+  });
 
   for (let i = 0; i < 150; i++) {
     if (effectivePort !== null) {
@@ -152,7 +155,7 @@ async function ensureBackend() {
   throw new Error(
     "El backend no pudo iniciar. Se intentó reservar el puerto " + requestedPort +
     " y el backend no confirmó un puerto activo." +
-    (detail ? "\\n\\nDiagnóstico:\\n" + detail : "")
+    (detail ? "\n\nDiagnóstico:\n" + detail : "")
   );
 }
 
