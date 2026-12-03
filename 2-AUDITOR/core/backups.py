@@ -73,6 +73,8 @@ class BackupManager:
                 return
             if not _inside(resolved, root_path):
                 raise ValidationError(f"La ruta seleccionada está fuera de la instalación: {path}")
+            if _inside(resolved, destination):
+                raise ValidationError("El destino de respaldo no puede formar parte del respaldo.")
             if path.is_symlink():
                 raise ValidationError(f"No se respaldan enlaces simbólicos: {path}")
             if not resolved.is_file():
@@ -103,6 +105,7 @@ class BackupManager:
                     dirs[:] = [
                         name for name in dirs
                         if not (current_path / name).is_symlink()
+                        and not _inside((current_path / name).resolve(), destination)
                         and not (
                             games is not None
                             and _inside((current_path / name).resolve(), games)
