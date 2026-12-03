@@ -196,3 +196,31 @@ ipcMain.handle("auditor:install-components", async (_event, payload) => {
   }
 });
 
+
+
+ipcMain.handle("auditor:check-updates", async (_event, rootValue) => {
+  const root = path.resolve(String(rootValue || ""));
+  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+    throw new Error("Selecciona una carpeta raíz válida antes de buscar actualizaciones.");
+  }
+  const coreExe = app.isPackaged
+    ? path.join(process.resourcesPath, "Auditor.exe")
+    : path.join(__dirname, "..", "dist", "Auditor.exe");
+  if (!fs.existsSync(coreExe)) throw new Error("No se encontró Auditor.exe.");
+  return await new Promise((resolve, reject) => {
+    const child = spawn(coreExe, ["--check-updates", root], {
+      windowsHide: true, cwd: root, stdio: ["ignore", "pipe", "pipe"]
+    });
+    let stdout = "", stderr = "";
+    child.stdout.on("data", chunk => { stdout += chunk.toString("utf8"); });
+    child.stderr.on("data", chunk => { stderr += chunk.toString("utf8"); });
+    child.on("error", reject);
+    child.on("close", code => {
+      let result;
+      try { result = JSON.parse(stdout.trim()); }
+      catch (_) { return reject(new Error(stderr.trim() || "La consulta de versiones devolvió una respuesta inválida.")); }
+      if (code === 0 && result.ok) resolve(result);
+      else reject(new Error(result.error || stderr.trim() || "No se pudieron consultar las actualizaciones."));
+    });
+  });
+});
