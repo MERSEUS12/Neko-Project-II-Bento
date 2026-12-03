@@ -17,7 +17,7 @@ La distribución final consta de tres descargas independientes: **Auditor**, **F
 - `ARQUITECTURA.md`: decisiones, evidencias inspeccionadas, modelo de manifiesto y fases de desarrollo.
 - `build_windows.ps1`: genera `dist/Auditor.exe` en un equipo Windows de desarrollo.
 - `requirements-build.txt`: fija la versión de PyInstaller usada para compilar.
-- `.github/workflows/build-auditor-windows.yml`: compila automáticamente para Windows x64 y publica `Auditor.exe` como artefacto de GitHub Actions.
+- `.github/workflows/build-auditor-windows.yml`: prueba y compila Auditor para Windows x64, genera `Auditor-Windows-x64.zip` y `SHA256SUMS.txt` como artefactos de Actions. Al ejecutar manualmente el workflow con `publish_release=true`, publica un GitHub Release independiente de Auditor y lo marca como el Release más reciente del repositorio.
 
 Para ejecutar el código fuente desde un entorno de desarrollo con Python 3.11 y Tkinter:
 
@@ -59,6 +59,8 @@ La interfaz aprobada de dos modalidades ya está incorporada en `electron/`:
 Esta entrega implementa la interfaz y el guardado de rutas/selecciones. **Todavía no descarga ni instala los tres componentes**; esa conexión se completará en la siguiente etapa. Los shaders CRT siguen siendo parte del paquete base y no son un componente descargable separado.
 
 El workflow de Windows compila el núcleo Python y empaqueta la interfaz Electron como aplicación Windows x64. El artefacto se considera validado únicamente cuando ese workflow termine correctamente y la aplicación se pruebe en Windows.
+
+La publicación de GitHub Releases está reservada a Auditor: el paquete descargable incluye únicamente la aplicación Auditor y su ejecutable auxiliar integrado, acompañado de su SHA-256. No empaqueta Frontend, NP2kai ni GamingOverlayHost. Las compilaciones automáticas por cambios en `main` generan artefactos de Actions; la publicación del Release se realiza mediante ejecución manual del workflow para evitar crear Releases en cada commit.
 
 
 ### Catálogo de versiones estables
