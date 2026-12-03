@@ -58,7 +58,7 @@ class InstallerTests(unittest.TestCase):
         for component, folder in destinations.items():
             archive = self.archive(component, self.valid_entries(component))
             result = self.installer.install(candidate(component, archive), archive, self.root)
-            self.assertEqual(Path(result["target"]), self.root / folder)
+            self.assertTrue(Path(result["target"]).samefile(self.root / folder))
             self.assertTrue((self.root / folder).is_dir())
 
     def test_existing_component_requires_explicit_overwrite(self):
