@@ -12,8 +12,14 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 
-FRONTEND_RELATIVE = Path("1-FRONTED") / "iniciar_pc98.bat"
-FRONTEND_CONFIG = Path("1-FRONTED") / "config.json"
+FRONTEND_ENTRY_CANDIDATES = (
+    Path("1-FRONTEND") / "frontend" / "iniciar_pc98.bat",
+    Path("1-FRONTED") / "iniciar_pc98.bat",
+)
+FRONTEND_CONFIG_CANDIDATES = (
+    Path("1-FRONTEND") / "frontend" / "config.json",
+    Path("1-FRONTED") / "config.json",
+)
 KNOWN_EMULATOR_ARTIFACTS = (
     Path("Emulador") / "NP21kai_windows.exe",
     Path("Emulador") / "np21nt_x64.exe",
@@ -89,24 +95,32 @@ def audit_installation(root: Path) -> dict:
         result["errors"].append("La carpeta seleccionada no existe o no es un directorio.")
         return result
 
-    frontend_entry = root / FRONTEND_RELATIVE
-    frontend_config = root / FRONTEND_CONFIG
-    frontend_ok = frontend_entry.is_file()
+    frontend_entry = next(
+        (root / relative for relative in FRONTEND_ENTRY_CANDIDATES
+         if (root / relative).is_file()),
+        None,
+    )
+    frontend_config = next(
+        (root / relative for relative in FRONTEND_CONFIG_CANDIDATES
+         if (root / relative).is_file()),
+        None,
+    )
+    frontend_ok = frontend_entry is not None
 
     result["components"]["frontend"] = {
         "detected": frontend_ok,
         "entry": relative_or_absolute(frontend_entry, root) if frontend_ok else None,
-        "config": relative_or_absolute(frontend_config, root) if frontend_config.is_file() else None,
+        "config": relative_or_absolute(frontend_config, root) if frontend_config else None,
         "status": "detected" if frontend_ok else "missing",
     }
 
     if not frontend_ok:
         result["warnings"].append(
-            "No se encontró 1-FRONTED/iniciar_pc98.bat en la raíz elegida."
+            "No se encontró iniciar_pc98.bat en 1-FRONTEND/frontend ni en la estructura antigua 1-FRONTED."
         )
 
     config_data = None
-    if frontend_config.is_file():
+    if frontend_config is not None and frontend_config.is_file():
         config_data, config_error = load_json(frontend_config)
         if config_error:
             result["errors"].append("config.json no se pudo leer: " + config_error)
@@ -116,7 +130,7 @@ def audit_installation(root: Path) -> dict:
 
     emulator_candidates = []
     configured_path = None
-    if isinstance(config_data, dict):
+    if isinstance(config_data, dict) and frontend_config is not None:
         configured_value = config_data.get("emulador")
         if isinstance(configured_value, str) and configured_value.strip():
             configured_path = Path(os.path.expandvars(configured_value.strip().strip('"')))
@@ -175,7 +189,7 @@ def audit_installation(root: Path) -> dict:
         )
 
     library_path = None
-    if isinstance(config_data, dict):
+    if isinstance(config_data, dict) and frontend_config is not None:
         configured_library = config_data.get("carpeta_juegos")
         if isinstance(configured_library, str) and configured_library.strip():
             library_path = Path(os.path.expandvars(configured_library.strip().strip('"')))
