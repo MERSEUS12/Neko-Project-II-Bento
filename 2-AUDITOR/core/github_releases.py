@@ -20,7 +20,7 @@ COMPONENTS = {
 def default_component_registry():
     from .registry import ComponentRegistry
     return ComponentRegistry([
-        ComponentDescriptor(component_id, display_name, repository=REPOSITORY)
+        ComponentDescriptor(id=component_id, display_name=display_name, repository=REPOSITORY)
         for component_id, (_, _, display_name) in COMPONENTS.items()
     ])
 
