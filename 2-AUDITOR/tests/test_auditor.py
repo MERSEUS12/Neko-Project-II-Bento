@@ -42,6 +42,29 @@ class AuditorReadOnlyTests(unittest.TestCase):
         self.assertEqual(before, after)
         self.assertEqual(report["mode"], "read_only")
 
+
+    def test_current_bento_frontend_and_external_games_library_are_detected(self):
+        frontend = self.root / "1-FRONTEND" / "frontend"
+        frontend.mkdir(parents=True)
+        (frontend / "iniciar_pc98.bat").write_text("@echo off\\n", encoding="utf-8")
+        games = self.root.parent / (self.root.name + "-external-games")
+        games.mkdir()
+        try:
+            (frontend / "config.json").write_text(
+                json.dumps({"carpeta_juegos": str(games)}), encoding="utf-8"
+            )
+            report = audit_installation(self.root)
+            self.assertEqual(report["components"]["frontend"]["status"], "detected")
+            self.assertEqual(
+                report["components"]["frontend"]["entry"],
+                str(Path("1-FRONTEND") / "frontend" / "iniciar_pc98.bat"),
+            )
+            self.assertEqual(report["components"]["library"]["status"], "detected")
+            self.assertEqual(report["components"]["library"]["path"], str(games))
+        finally:
+            import shutil
+            shutil.rmtree(games, ignore_errors=True)
+
     def test_corrupt_config_is_reported_as_error(self):
         frontend = self.root / "1-FRONTED"
         frontend.mkdir()
