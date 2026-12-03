@@ -1,9 +1,11 @@
 """Pruebas del núcleo administrativo de Auditor."""
 import unittest
+from unittest.mock import patch
 
 from core import (
     ComponentDescriptor,
     ComponentRegistry,
+    DiagnosticManager,
     InstallationState,
     OperationManager,
 )
@@ -58,6 +60,32 @@ class InstallationStateTests(unittest.TestCase):
     def test_invalid_state_is_rejected(self):
         with self.assertRaises(ValidationError):
             InstallationState(root="C:/Bento", status="installing")
+
+
+class DiagnosticManagerTests(unittest.TestCase):
+    @patch("core.diagnostics.recognize_installation")
+    def test_inspect_adapts_real_diagnosis_and_preserves_game_path(self, recognize):
+        recognize.return_value = {
+            "root": "C:/Bento",
+            "layout": "bento",
+            "recognized": True,
+            "status": "ready",
+            "games_path": "D:/PC98/Games",
+            "audit": {"components": {"emulator": {"status": "detected"}}},
+            "manifest": {"components": []},
+            "findings": [],
+        }
+
+        state = DiagnosticManager().inspect("C:/Bento")
+
+        recognize.assert_called_once()
+        self.assertEqual(state.root, "C:/Bento")
+        self.assertEqual(state.games_path, "D:/PC98/Games")
+        self.assertEqual(state.components["emulator"]["status"], "detected")
+
+    def test_empty_root_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            DiagnosticManager().inspect("   ")
 
 
 class OperationManagerTests(unittest.TestCase):
