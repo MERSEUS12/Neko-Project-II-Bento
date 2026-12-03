@@ -10,13 +10,13 @@ from pathlib import Path
 
 # Entradas del frontend (las dos formas conocidas).
 FRONTEND_ENTRY_CANDIDATES = (
-    Path("1-FRONTEND") / "frontend" / "iniciar_pc98.bat",
+    Path("1-FRONTEND") / "resources" / "frontend" / "iniciar_pc98.bat",\n    Path("1-FRONTEND") / "frontend" / "iniciar_pc98.bat",
     Path("1-FRONTED") / "iniciar_pc98.bat",
 )
 
 # Configuración del frontend (mismas formas).
 FRONTEND_CONFIG_CANDIDATES = (
-    Path("1-FRONTEND") / "frontend" / "config.json",
+    Path("1-FRONTEND") / "resources" / "frontend" / "config.json",\n    Path("1-FRONTEND") / "frontend" / "config.json",
     Path("1-FRONTED") / "config.json",
 )
 
