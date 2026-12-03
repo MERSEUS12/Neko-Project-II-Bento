@@ -1,6 +1,7 @@
 """Instalación transaccional y segura de los tres paquetes Bento."""
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import stat
@@ -80,6 +81,12 @@ class ComponentInstaller:
         archive = Path(archive_path).expanduser().resolve(strict=True)
         if not archive.is_file():
             raise ValidationError("El paquete descargado no es un archivo regular.")
+        digest = hashlib.sha256()
+        with archive.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != candidate.sha256:
+            raise ValidationError("El SHA-256 del ZIP no coincide con el Release seleccionado.")
         seen: set[str] = set()
         names: set[str] = set()
         total = 0
