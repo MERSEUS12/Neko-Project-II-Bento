@@ -1,5 +1,6 @@
 """Pruebas del núcleo administrativo de Auditor."""
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from core import (
@@ -79,7 +80,7 @@ class DiagnosticManagerTests(unittest.TestCase):
         state = DiagnosticManager().inspect("C:/Bento")
 
         recognize.assert_called_once()
-        self.assertEqual(state.root, "C:/Bento")
+        self.assertEqual(state.root, str(Path("C:/Bento")) )
         self.assertEqual(state.games_path, "D:/PC98/Games")
         self.assertEqual(state.components["emulator"]["status"], "detected")
 
