@@ -13,15 +13,15 @@ from datetime import datetime, timezone
 
 
 FRONTEND_ENTRY_CANDIDATES = (
-    Path("1-FRONTEND") / "frontend" / "iniciar_pc98.bat",
+    Path("1-FRONTEND") / "resources" / "frontend" / "iniciar_pc98.bat",\n    Path("1-FRONTEND") / "frontend" / "iniciar_pc98.bat",
     Path("1-FRONTED") / "iniciar_pc98.bat",
 )
 FRONTEND_CONFIG_CANDIDATES = (
-    Path("1-FRONTEND") / "frontend" / "config.json",
+    Path("1-FRONTEND") / "resources" / "frontend" / "config.json",\n    Path("1-FRONTEND") / "frontend" / "config.json",
     Path("1-FRONTED") / "config.json",
 )
 KNOWN_EMULATOR_ARTIFACTS = (
-    Path("Emulador") / "NP21kai_windows.exe",
+    Path("3-EMULATOR") / "NP21kai_windows.exe",\n    Path("Emulador") / "NP21kai_windows.exe",
     Path("Emulador") / "np21nt_x64.exe",
     Path("NP21kai_windows.exe"),
     Path("np21nt_x64.exe"),
